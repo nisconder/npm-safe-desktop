@@ -95,6 +95,8 @@ function buildWails() {
   const releases = process.env.NPM_SAFE_RELEASE_REPOSITORY;
   if (releases) assert(/^[a-z0-9][a-z0-9-]*\/[a-z0-9_][a-z0-9_.-]*$/i.test(releases));
   let ld = "-s -w" + (win ? " -H windowsgui" : "") + (dev ? "" : " -X main.version=" + version);
+  // The Wails CLI normally links this framework for macOS file dialogs.
+  if (mac) ld += ' -extldflags "-framework UniformTypeIdentifiers"';
   if (releases && !dev) ld += ` -X main.releases=https://github.com/${releases}/releases/latest`;
   run("go", ["build", ...flags, "-trimpath", "-buildvcs=false", "-ldflags", ld, "-o", binary, "."], stage);
   if (bundle) write(path.resolve(dir, "../Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
