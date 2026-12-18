@@ -1,0 +1,176 @@
+name: Desktop Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (for example: v2.0.3)"
+        required: true
+        type: string
+      source_ref:
+        description: "Optional desktop source commit or ref (defaults to the release tag)"
+        required: false
+        type: string
+  pull_request:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  desktop-build:
+    name: Build desktop (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: npm-safe-desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+          - os: ubuntu-24.04
+            platform: linux-x64
+          - os: macos-15-intel
+            platform: macos-x64
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: npm-safe-desktop
+          ref: ${{ inputs.source_ref || inputs.tag || github.sha }}
+          persist-credentials: false
+
+      - name: Read pinned core revision
+        id: core
+        shell: bash
+        run: |
+          revision="$(tr -d '\r\n' < core-revision.txt)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$revision" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        with:
+          repository: nisconder/npm-safe
+          ref: ${{ steps.core.outputs.sha }}
+          path: npm-store
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: npm-safe-desktop/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          architecture: x64
+          cache: pnpm
+          cache-dependency-path: |
+            npm-store/pnpm-lock.yaml
+            npm-safe-desktop/pnpm-lock.yaml
+
+      - name: Install and build the pinned core
+        working-directory: npm-store
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install consumer dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: npm-safe-desktop/go.mod
+          cache-dependency-path: npm-safe-desktop/go.sum
+
+      - name: Install Wails system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Verify release tag
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        shell: bash
+        run: test "$RELEASE_TAG" = "v$(node -p "require('./package.json').version")"
+
+      - name: Check desktop UI, core versions and engine bridge
+        run: pnpm test
+
+      - name: Build and smoke-check extracted desktop app
+        env:
+          NPM_SAFE_RELEASE_REPOSITORY: ${{ github.repository }}
+        run: pnpm run build
+
+      - name: Save platform assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: npm-safe-desktop/dist/release-wails/*
+          if-no-files-found: error
+
+  desktop-publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+    permissions:
+      contents: write
+    name: Attach verified desktop assets
+    needs: desktop-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Prepare full-download update manifest
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const tag = process.env.RELEASE_TAG;
+          const builds = fs.readdirSync('release-assets')
+            .filter(file => /^release-info-(?:windows|linux|macos)-(?:x64|arm64)\.json$/.test(file))
+            .map(file => JSON.parse(fs.readFileSync(`release-assets/${file}`, 'utf8')));
+          assert.equal(builds.length, 3, 'Each verified platform must provide source metadata');
+          const { sourceCommit, coreCommit } = builds[0];
+          assert.match(coreCommit, /^[a-f0-9]{40}$/, 'Missing core source commit');
+          assert.match(sourceCommit, /^[a-f0-9]{40}$/, 'Missing desktop source commit');
+          for (const build of builds) {
+            assert.equal(build.version, tag.replace(/^v/, ''), 'Desktop asset version mismatch');
+            assert.equal(build.coreCommit, coreCommit, 'Desktop assets used different core commits');
+            assert.equal(build.sourceCommit, sourceCommit, 'Desktop assets came from different source commits');
+          }
+          const base = `https://github.com/${process.env.GH_REPO}/releases`;
+          // Legacy clients cannot upgrade the Node/runtime layout using .neu.
+          // A new endpoint keeps them from installing an incomplete update.
+          fs.writeFileSync('release-assets/update_manifest_v2.json', JSON.stringify({
+            applicationId: 'org.npmsafe.desktop',
+            version: tag.replace(/^v/, ''),
+            sourceCommit, coreCommit,
+            resourcesURL: `${base}/tag/${tag}`,
+            requiresFullDownload: true,
+            downloadURL: `${base}/tag/${tag}`,
+            data: { sourceCommit, requiresFullDownload: true, downloadURL: `${base}/tag/${tag}` },
+          }, null, 2) + '\n');
+          JS
+
+      - name: Attach release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release create "${RELEASE_TAG}" --title "${RELEASE_TAG}" --generate-notes
+          fi
+          gh release upload "${RELEASE_TAG}" release-assets/* --clobber

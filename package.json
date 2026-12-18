@@ -1,0 +1,25 @@
+{
+  "name": "@npm-safe/desktop",
+  "version": "2.0.4",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "Wails desktop client for the local npm-safe engine",
+  "scripts": {
+    "build:core": "pnpm --dir ../npm-store run build",
+    "run": "pnpm run build:core && node scripts/build-release.mjs --dev",
+    "build": "pnpm run build:core && node scripts/build-release.mjs",
+    "test": "pnpm run build:core && node --import tsx --test test/*.test.ts && go test -tags webkit2_41 ./...",
+    "run:legacy": "pnpm run build:core && neu update && neu run",
+    "build:legacy": "pnpm run build:core && neu update && node scripts/build-release.mjs --legacy",
+    "verify": "pnpm test && pnpm run build"
+  },
+  "dependencies": {
+    "@npm-safe/core": "link:../npm-store"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.0.0",
+    "tsx": "^4.23.13"
+  },
+  "packageManager": "pnpm@10.34.5"
+}

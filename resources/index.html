@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="window-native">
+  <head>
+    <meta charset="UTF-8" />
+    <title>npm-safe</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <nav class="nav-drawer">
+        <div class="nav-header">
+          <div class="nav-logo">
+            <svg viewBox="0 0 24 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2 22 7v11l-10 7-10-7V7zM2 7l10 6 10-6M12 13v12M7 5l10 6v4"/>
+            </svg>npm-safe</div>
+          <div class="nav-subtitle">依赖安全检查</div>
+        </div>
+        <div class="nav-items">
+          <button class="nav-item active" data-tab="overview" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>总览</button>
+          <button class="nav-item" data-tab="check">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6"/></svg>安装风险</button>
+          <button class="nav-item" data-tab="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6"/></svg>搜索</button>
+          <button class="nav-item" data-tab="watch">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>监控</button>
+          <button class="nav-item" data-tab="rules">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l2 2 4-4M12 6h9M3 13l2 2 4-4M12 14h9M3 20h18"/></svg>评价体系</button>
+          <button class="nav-item" data-tab="llm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 2.4 6.6L20 12l-6.6 2.4L11 21l-2.4-6.6L2 12l6.6-2.4z M19 2v5m-2.5-2.5h5"/></svg>LLM</button>
+          <button class="nav-item" data-tab="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z"/></svg>设置</button>
+        </div>
+      </nav>
+      <div class="app-content">
+        <div class="custom-title-bar" id="title-bar">
+          <div class="title-bar-drag" id="title-bar-drag">
+            <span class="title-bar-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+            </span>
+            <span class="title-bar-text">npm-safe</span>
+          </div>
+          <div class="title-bar-controls">
+            <button class="title-bar-btn" id="theme-toggle" title="切换浅色/深色模式" aria-label="切换主题">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11"/></svg>
+            </button>
+            <button class="title-bar-btn title-bar-window" id="window-minimize" title="最小化" aria-label="最小化">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 11H4v2h16v-2z"/></svg>
+            </button>
+            <button class="title-bar-btn title-bar-window" id="window-maximize" title="最大化" aria-label="最大化" aria-pressed="false">
+              <svg class="icon-window-maximize" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/></svg>
+              <svg class="icon-window-restore" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 8V5h11v11h-3M5 8h11v11H5z"/></svg>
+            </button>
+            <button class="title-bar-btn title-bar-close" id="window-close" title="关闭" aria-label="关闭">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+        </div>
+        <header class="top-app-bar">
+          <h1 class="top-app-bar-title" id="top-title">总览</h1>
+          <button id="new-check" class="btn filled">检查安装风险</button>
+        </header>
+        <main class="app-main">
+          <section id="tab-overview" class="tab-panel active">
+            <div class="dashboard-grid">
+              <div class="dashboard-card gauge-card">
+                <div class="card-title">整体安全评分</div>
+                <div class="gauge-wrapper">
+                  <svg class="gauge" viewBox="0 0 200 110">
+                    <defs>
+                      <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:var(--md-error)" />
+                        <stop offset="50%" style="stop-color:var(--md-yellow)" />
+                        <stop offset="100%" style="stop-color:var(--md-safe)" />
+                      </linearGradient>
+                    </defs>
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" pathLength="100" />
+                    <path id="gauge-arc" class="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" pathLength="100" />
+                    <text id="gauge-value" x="100" y="85" text-anchor="middle" class="gauge-value">0</text>
+                    <text id="gauge-label" x="100" y="102" text-anchor="middle" class="gauge-label">等待数据</text>
+                  </svg>
+                </div>
+                <div class="gauge-summary" id="gauge-summary">暂无检查记录</div>
+              </div>
+              <div class="dashboard-card activity">
+                <div class="card-title">近 7 日检查</div>
+                <div class="stat-number" id="weekly-count">0</div>
+                <div class="stat-label">次</div>
+                <div class="mini-chart" id="weekly-chart"></div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-title">总检查次数</div>
+                <div class="stat-number" id="total-count">0</div>
+                <div class="stat-label">次</div>
+              </div>
+              <div class="dashboard-card distribution">
+                <div class="card-title">风险分布</div>
+                <div class="risk-bars" id="risk-bars">
+                  <div class="risk-bar-row"><span class="risk-dot safe"></span><span>安全</span><span class="risk-count" id="risk-safe">0</span></div>
+                  <div class="risk-bar-row"><span class="risk-dot suspicious"></span><span>可疑</span><span class="risk-count" id="risk-suspicious">0</span></div>
+                  <div class="risk-bar-row"><span class="risk-dot dangerous"></span><span>危险</span><span class="risk-count" id="risk-dangerous">0</span></div>
+                  <div class="risk-bar-row"><span class="risk-dot unknown"></span><span>未知</span><span class="risk-count" id="risk-unknown">0</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="dashboard-card recent-card">
+              <div class="card-title">最近检查</div>
+              <div id="recent-checks" class="recent-list"></div>
+            </div>
+          </section>
+          <section id="tab-check" class="tab-panel">
+            <div class="preflight-hero">
+              <div class="preflight-copy"><p>检查 npm 包或 GitHub 仓库，生成固定版本的安装命令。应用不会执行安装。</p></div>
+              <div class="preflight-legend" aria-label="风险等级说明">
+                <span><i class="legend-dot low"></i>低风险</span>
+                <span><i class="legend-dot medium"></i>需审查</span>
+                <span><i class="legend-dot high"></i>高风险</span>
+              </div>
+            </div>
+            <div class="preflight-input-card">
+              <div class="preflight-input-row">
+                <label class="text-field preflight-field"><span>npm 包名或 GitHub 地址</span>
+                <input id="check-name" type="text" autocomplete="off" spellcheck="false" aria-describedby="check-scope-hint" /></label>
+                <button id="check-btn" class="btn filled preflight-scan-btn">生成风险卡</button>
+              </div>
+              <div class="preflight-type-row">
+                <label for="check-target-kind">检查类型</label>
+                <select id="check-target-kind" class="preflight-type-select" aria-describedby="check-kind-hint">
+                  <option value="auto">自动识别</option>
+                  <option value="npm">普通 npm 包</option>
+                  <option value="dsh-plugin">DSH 插件</option>
+                </select>
+                <span id="check-kind-hint">需要检查 DSH bundle 时可手动选择插件类型。</span>
+              </div>
+              <p id="check-scope-hint" class="preflight-scope-hint">npm 包检查元数据与发布源码，GitHub 仓库检查清单与 README。模型复核需要单独发起。</p>
+              <div class="preflight-examples">
+                <button class="example-chip" data-example="lodash">lodash</button>
+                <button class="example-chip" data-example="@npm-safe/dsh-tool-npm-safe">@npm-safe/dsh-tool-npm-safe</button>
+                <button class="example-chip" data-example="https://github.com/nisconder/npm-safe-forDSH">GitHub 插件示例</button>
+              </div>
+            </div>
+            <div id="check-result" class="result-area preflight-result" aria-live="polite">
+              <div class="preflight-empty">
+                <div>
+                  <strong>输入一个包，查看安装风险</strong>
+                  <p>检查安装脚本、依赖来源和发布完整性。DSH 插件还会检查 bundle 和宿主兼容性。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section id="tab-search" class="tab-panel">
+            <div class="panel-header">
+              <label class="text-field"><span>搜索关键词</span>
+                <input id="search-query" type="text" /></label>
+              <label class="text-field size-field"><span>数量</span>
+                <input id="search-size" type="number" value="20" min="1" max="250" /></label>
+              <button id="search-btn" class="btn filled">搜索</button>
+            </div>
+            <div id="search-result" class="result-area"></div>
+          </section>
+          <section id="tab-watch" class="tab-panel">
+            <div class="panel-header">
+              <label class="text-field"><span>要监控的包名</span>
+                <input id="watch-name" type="text" /></label>
+              <button id="watch-add-btn" class="btn filled">添加</button>
+              <button id="watch-refresh-btn" class="btn outlined">刷新全部</button>
+            </div>
+            <div id="watch-result" class="result-area"></div>
+          </section>
+          <section id="tab-rules" class="tab-panel">
+            <div class="panel-header">
+              <button id="rules-load-btn" class="btn outlined">重新加载插件</button>
+              <span id="rules-summary" class="rules-summary"></span>
+            </div>
+            <div id="rules-list" class="result-area"></div>
+          </section>
+          <section id="tab-llm" class="tab-panel">
+            <div class="card llm-card">
+              <div class="card-title">LLM 扫描配置</div>
+              <div class="card-row llm-status-row">
+                <span>当前状态</span>
+                <span id="llm-status-text" class="value">未配置</span>
+              </div>
+              <label class="form-row switch-label"><input type="checkbox" id="llm-enabled" />启用 LLM 扫描</label>
+              <label class="form-row switch-label"><input type="checkbox" id="llm-source-review" />启用 LLM 源码复核</label>
+              <p class="llm-source-review-hint">将有预算限制的 npm 发布源码证据发送到已配置的模型，最多两轮请求。保存后，可在安装风险卡中单独发起复核。</p>
+              <div class="form-grid">
+                <div class="text-field">
+                  <select id="llm-provider">
+                    <option value="openai">OpenAI</option>
+                    <option value="gemini">Gemini</option>
+                    <option value="anthropic">Anthropic</option>
+                  </select>
+                  <label for="llm-provider">提供者</label>
+                </div>
+                <div class="text-field">
+                  <input id="llm-api-key" type="password" autocomplete="off" />
+                  <label for="llm-api-key">API 密钥</label>
+                  <div class="field-hint" id="llm-api-key-hint"></div>
+                </div>
+                <label class="text-field"><span>模型</span>
+                <input id="llm-model" type="text" /></label>
+                <label class="text-field"><span>基础 URL（可选）</span>
+                <input id="llm-base-url" type="text" /></label>
+                <div class="text-field">
+                  <select id="llm-reasoning-effort" aria-describedby="llm-reasoning-effort-hint">
+                    <option value="">默认（由服务决定）</option>
+                    <option value="none">关闭思考</option>
+                    <option value="low">低</option>
+                    <option value="high">高</option>
+                    <option value="max">最高</option>
+                  </select>
+                  <label for="llm-reasoning-effort">思考强度</label>
+                  <div class="field-hint" id="llm-reasoning-effort-hint">仅适用于支持 reasoning_effort 参数的 OpenAI 兼容模型；默认不发送此参数。</div>
+                </div>
+                <label class="text-field"><span>最大输出 Token 数（留空采用默认值）</span>
+                <input id="llm-max-tokens" type="number" min="1" /></label>
+                <label class="text-field"><span>最大输入字符数（默认 12000）</span>
+                <input id="llm-max-input-chars" type="number" min="1" /></label>
+              </div>
+              <div class="form-actions">
+                <button id="llm-save-btn" class="btn filled">保存</button>
+                <button id="llm-test-btn" class="btn outlined">测试连接</button>
+                <button id="llm-reset-btn" class="btn text">重置</button>
+              </div>
+              <div id="llm-result" class="llm-result"></div>
+            </div>
+          </section>
+          <section id="tab-settings" class="tab-panel">
+            <div class="panel-header">
+              <label class="text-field"><span>键（例如 proxy / lang）</span>
+                <input id="setting-key" type="text" /></label>
+              <label class="text-field"><span>值（例如 http://127.0.0.1:7897）</span>
+                <input id="setting-value" type="text" /></label>
+              <button id="setting-get-btn" class="btn outlined">读取</button>
+              <button id="setting-set-btn" class="btn filled">写入</button>
+            </div>
+            <div id="setting-result" class="result-area"></div>
+            <div class="card install-gate-card">
+              <div class="card-title">安装安全检查</div>
+              <label class="form-row switch-label"><input type="checkbox" id="gate-enabled" />启用安装安全检查（安装前自动检查包，分数低于阈值需确认）</label>
+              <label class="text-field gate-threshold-field"><span>安全阈值（0-100，默认 85）</span>
+                <input id="gate-threshold" type="number" min="0" max="100" step="1" /></label>
+              <div class="form-actions">
+                <button id="gate-save-btn" class="btn filled">保存</button>
+              </div>
+              <p class="field-hint">首次使用请运行 <code>npm-safe gate shell</code> 并重启终端，让 npm、pnpm、yarn 命令进入门禁。可用 <code>npm-safe doctor</code> 检查配置。</p>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div role="status" aria-live="polite" id="status-bar" class="status-bar">就绪</div>
+    <script src="js/main.js"></script>
+  </body>
+</html>

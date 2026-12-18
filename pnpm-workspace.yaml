@@ -1,0 +1,7 @@
+packages:
+  - '.'
+onlyBuiltDependencies:
+  - es5-ext
+  - esbuild
+  - utf-8-validate
+  - bufferutil
