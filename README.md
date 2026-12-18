@@ -4,11 +4,17 @@
 
 Paste an npm package name or a public GitHub URL to see install scripts, dependency sources and risk findings. Read the evidence before deciding whether to copy the suggested command. **Generating a risk card and copying a command never install the package.**
 
-## Open the Windows app
+## Download and open the app
 
-1. Use a full Windows x64 ZIP. Check [desktop releases](https://github.com/nisconder/npm-safe-desktop/releases) for new builds. Earlier builds are available on the [original release page](https://github.com/nisconder/npm-safe/releases). Files and screens may vary by version.
-2. Extract the entire archive into a new folder. Keep `runtime` beside `npm-safe.exe`.
-3. Open `npm-safe.exe`. The app includes Node.js and its scanning engine. Your first check requires no API key.
+| Download the full ZIP | Open after extraction | System component |
+|---|---|---|
+| [Windows x64](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-windows-x64.zip) | `npm-safe.exe` | WebView2 |
+| [Linux x64](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-linux-x64.zip) | `npm-safe` | GTK 3 and WebKitGTK 4.1 |
+| [macOS (Intel)](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-macos-x64.zip) | `npm-safe.app` | System WebKit |
+
+**Extract the entire ZIP into a new folder.** On Windows and Linux, keep `runtime` beside the executable. Node.js and the scanner are included. Your first check requires no API key.
+
+Upgrading from 2.0.x? Download the full ZIP above and keep your old folder until the new app opens. The app reads your existing local scan history. [Older builds](https://github.com/nisconder/npm-safe/releases) remain available.
 
 ## Check your first package
 
