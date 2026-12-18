@@ -45,7 +45,7 @@ jobs:
           - os: macos-15-intel
             platform: macos-x64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           path: npm-safe-desktop
           ref: ${{ inputs.source_ref || inputs.tag || github.sha }}
@@ -59,7 +59,7 @@ jobs:
           [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$revision" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: nisconder/npm-safe
           ref: ${{ steps.core.outputs.sha }}
