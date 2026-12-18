@@ -88,7 +88,7 @@ jobs:
       - name: Install consumer dependencies
         run: pnpm install --frozen-lockfile
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: npm-safe-desktop/go.mod
           cache-dependency-path: npm-safe-desktop/go.sum
