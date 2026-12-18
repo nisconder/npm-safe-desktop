@@ -1,12 +1,12 @@
 # npm-safe Desktop
 
-[中文](README_zh.md) · [Screen guide](docs/guide.md) · [Published releases](https://github.com/nisconder/npm-safe/releases)
+[中文](README_zh.md) · [Screen guide](docs/guide.md) · [Desktop releases](https://github.com/nisconder/npm-safe-desktop/releases) · [Older versions](https://github.com/nisconder/npm-safe/releases)
 
 Paste an npm package name or a public GitHub URL to see install scripts, dependency sources and risk findings. Read the evidence before deciding whether to copy the suggested command. **Generating a risk card and copying a command never install the package.**
 
 ## Open the Windows app
 
-1. Choose a full Windows x64 ZIP from the [release page](https://github.com/nisconder/npm-safe/releases), or use your existing portable ZIP. Files and screens may vary by version.
+1. Use a full Windows x64 ZIP. Check [desktop releases](https://github.com/nisconder/npm-safe-desktop/releases) for new builds. Earlier builds are available on the [original release page](https://github.com/nisconder/npm-safe/releases). Files and screens may vary by version.
 2. Extract the entire archive into a new folder. Keep `runtime` beside `npm-safe.exe`.
 3. Open `npm-safe.exe`. The app includes Node.js and its scanning engine. Your first check requires no API key.
 

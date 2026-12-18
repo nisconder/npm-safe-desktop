@@ -29,4 +29,4 @@ pnpm run build
 - `core-revision.txt` 固定 CI 所用的核心提交。联调读取相邻目录的当前代码，构建结果中的 `release-info-*.json` 分别记录桌面和核心提交号。发布构建应使用两个干净工作树。
 - 需要新引擎接口时，先提交核心改动，再更新本仓库的完整提交号。托管 CI 需要能从 `nisconder/npm-safe` 读取该提交。
 - Wails 发布工作流从桌面仓库生成更新地址，构建时通过 `NPM_SAFE_RELEASE_REPOSITORY` 传入 `owner/repo`。本地未设置时沿用原项目的更新地址。旧客户端仍指向原发布页，迁移时须保留原下载入口或提示用户手动下载完整 ZIP。
-- 本仓库从 `nisconder/npm-safe` 的 `1151a31` 拆出。原始路径为 `packages/desktop`、`packages/core/test/desktop-*.test.ts` 和桌面发布工作流。
+- 本仓库从 `nisconder/npm-safe` 的本地快照拆出。对应的公开核心提交见 `core-revision.txt`。原始路径为 `packages/desktop`、`packages/core/test/desktop-*.test.ts` 和桌面发布工作流。

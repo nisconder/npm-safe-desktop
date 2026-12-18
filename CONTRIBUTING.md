@@ -29,4 +29,4 @@ If the window fails to open, check the system webview and extract the entire arc
 - `core-revision.txt` pins the core commit used by CI. Local builds use the adjacent working tree. Each `release-info-*.json` records the desktop and core commits. Build releases from clean checkouts.
 - Commit core changes first and update the full pin here when the desktop needs them. Hosted CI must be able to fetch that revision from `nisconder/npm-safe`.
 - The Wails release workflow sets `NPM_SAFE_RELEASE_REPOSITORY` to the desktop repository's `owner/repo` for updates. Local builds default to the original release channel. Existing clients still check the original page, so preserve a download entry there or direct users to a complete ZIP.
-- This repository was extracted from `nisconder/npm-safe` at `1151a31`. Its sources include `packages/desktop`, `packages/core/test/desktop-*.test.ts` and the desktop release workflow.
+- The desktop was extracted from a local snapshot of `nisconder/npm-safe`. Use `core-revision.txt` for the public core commit. Its sources include `packages/desktop`, `packages/core/test/desktop-*.test.ts` and the desktop release workflow.
