@@ -62,12 +62,7 @@ async function license() {
 
 // Generate Windows resources in the private build tree, never next to the Go source.
 function resources() {
-  const icon = fs.readFileSync(path.join(desktop, "resources/icons/appIcon.png"));
-  const header = Buffer.from("00000100010000000000010020000000000016000000", "hex");
-  header[6] = icon.readUInt32BE(16) % 256;
-  header[7] = icon.readUInt32BE(20) % 256;
-  header.writeUInt32LE(icon.length, 14);
-  write(path.join(stage, "app.ico"), Buffer.concat([header, icon]));
+  copy(path.join(desktop, "scripts/app.ico"), path.join(stage, "app.ico"));
   copy(path.join(desktop, "scripts/app.manifest"), path.join(stage, "app.manifest"));
   write(path.join(stage, "app.rc"), `3 ICON "app.ico"
 1 24 "app.manifest"
@@ -99,12 +94,16 @@ function buildWails() {
   if (mac) ld += ' -extldflags "-framework UniformTypeIdentifiers"';
   if (releases && !dev) ld += ` -X main.releases=https://github.com/${releases}/releases/latest`;
   run("go", ["build", ...flags, "-trimpath", "-buildvcs=false", "-ldflags", ld, "-o", binary, "."], stage);
-  if (bundle) write(path.resolve(dir, "../Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+  if (bundle) {
+    copy(path.join(desktop, "scripts/app.icns"), path.resolve(dir, "../Resources/app.icns"));
+    write(path.resolve(dir, "../Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>npm-safe</string><key>CFBundleExecutable</key><string>npm-safe</string>
+<key>CFBundleIconFile</key><string>app.icns</string>
 <key>CFBundleIdentifier</key><string>org.npmsafe.desktop</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>${version}</string><key>CFBundleVersion</key><string>${version}</string>
 <key>NSHighResolutionCapable</key><true/></dict></plist>`);
+  }
   if (dev) return;
   const modules = run("go", ["list", ...flags, "-deps", "-f",
     "{{if and .Module (not .Module.Main)}}{{.Module.Path}}|{{.Module.Dir}}{{end}}", "."], desktop, true);
