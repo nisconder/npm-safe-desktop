@@ -14,7 +14,7 @@
 
 **请将整个 ZIP 解压到新文件夹。** Windows 和 Linux 用户需将 `runtime` 与程序放在一起。应用自带 Node.js 和扫描引擎，第一次检查无需配置 API 密钥。
 
-从 2.0.x 升级时，请下载上表中的完整 ZIP，保留旧目录直到新版启动成功。新版会读取本机已有的扫描历史。[旧版安装包](https://github.com/nisconder/npm-safe/releases)仍可下载。
+升级前先退出应用，把完整 ZIP 解压到新目录。新版会读取本机已有的扫描历史，确认启动成功后再清理旧目录。[旧版安装包](https://github.com/nisconder/npm-safe/releases)仍可下载。
 
 ## 检查第一个包
 

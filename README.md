@@ -14,7 +14,7 @@ Paste an npm package name or a public GitHub URL to see install scripts, depende
 
 **Extract the entire ZIP into a new folder.** On Windows and Linux, keep `runtime` beside the executable. Node.js and the scanner are included. Your first check requires no API key.
 
-Upgrading from 2.0.x? Download the full ZIP above and keep your old folder until the new app opens. The app reads your existing local scan history. [Older builds](https://github.com/nisconder/npm-safe/releases) remain available.
+To upgrade, close the running app and extract the full ZIP into a new folder. Keep the old folder until the new app opens. Your local scan history remains available. [Older builds](https://github.com/nisconder/npm-safe/releases) remain available.
 
 ## Check your first package
 
