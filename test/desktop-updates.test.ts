@@ -13,7 +13,7 @@ async function update(manifest: Record<string, unknown>, choice = "YES") {
     Neutralino: {
       updater: {
         checkForUpdates: async (url: string) => {
-          assert.strictEqual(url, "https://github.com/nisconder/npm-safe/releases/latest/download/update_manifest_v2.json");
+          assert.strictEqual(url, "https://github.com/nisconder/npm-safe-desktop/releases/latest/download/update_manifest_v2.json");
           return manifest;
         },
         install: async () => { calls.push("install-resources"); },
@@ -31,9 +31,20 @@ async function update(manifest: Record<string, unknown>, choice = "YES") {
 }
 
 describe("desktop complete-package updates", () => {
+  it("ignores older, unchanged and malformed versions before prompting", async () => {
+    for (const version of ["1.0.99", "1.1.0", "01.1.0", "1.2.0-beta", "1.2", "1.2.3\n", 123, ["2.0.0"]]) {
+      assert.deepStrictEqual(await update({ version }), []);
+    }
+  });
+
+  it("compares numeric components with the same limits as the native updater", async () => {
+    assert.deepStrictEqual(await update({ version: "1.10.0" }, "NO"), ["prompt"]);
+    assert.deepStrictEqual(await update({ version: "100000000.0.0" }), []);
+  });
+
   it("opens the complete download without replacing only resources", async () => {
     const calls = await update({ version: "1.1.1", data: { requiresFullDownload: true } });
-    assert.deepStrictEqual(calls, ["prompt", "https://github.com/nisconder/npm-safe/releases/latest"]);
+    assert.deepStrictEqual(calls, ["prompt", "https://github.com/nisconder/npm-safe-desktop/releases/latest"]);
   });
 
   it("does not download anything when the user declines", async () => {

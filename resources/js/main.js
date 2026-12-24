@@ -35,11 +35,21 @@ async function callEngine(method, data = {}, options = {}) {
   }
 }
 
+// Match the stable release format and numeric ordering in updates.go.
+function isNewerRelease(candidate, current) {
+  const stable = value => typeof value === "string" && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(value);
+  if (!stable(candidate) || !stable(current)) return false;
+  const next = candidate.split(".").map(Number);
+  const local = current.split(".").map(Number);
+  const index = next.findIndex((part, i) => part !== local[i]);
+  return index !== -1 && next[index] > local[index];
+}
+
 async function checkForUpdates() {
-  const latest = "https://github.com/nisconder/npm-safe/releases/latest";
+  const latest = "https://github.com/nisconder/npm-safe-desktop/releases/latest";
   try {
     const info = await Neutralino.updater.checkForUpdates(latest + "/download/update_manifest_v2.json");
-    if (!info.version || info.version === NL_APPVERSION) return;
+    if (!isNewerRelease(info.version, NL_APPVERSION)) return;
     const full = info.data?.requiresFullDownload === true || info.requiresFullDownload === true;
     const prompt = full ? "需要下载完整安装包以更新运行环境。是否打开下载页面？" : "是否立即更新？";
     if (await Neutralino.os.showMessageBox("更新", `发现新版本 ${info.version}，${prompt}`, "YES_NO", "QUESTION") !== "YES") return;

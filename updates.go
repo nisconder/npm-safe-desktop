@@ -15,7 +15,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-var releases = "https://github.com/nisconder/npm-safe/releases/latest"
+var releases = "https://github.com/nisconder/npm-safe-desktop/releases/latest"
 
 var version string // injected by the release builder, empty for local runs
 
