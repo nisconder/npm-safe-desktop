@@ -18,8 +18,8 @@
     "@npm-safe/core": "link:../npm-store"
   },
   "devDependencies": {
-    "@neutralinojs/neu": "^11.0.0",
-    "tsx": "^4.23.13"
+    "@neutralinojs/neu": "^11.8.0",
+    "tsx": "^4.23.16"
   },
   "packageManager": "pnpm@10.34.5"
 }
