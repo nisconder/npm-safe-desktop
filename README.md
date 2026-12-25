@@ -14,11 +14,13 @@ Paste an npm package name or a public GitHub URL to see install scripts, depende
 
 **Extract the entire ZIP into a new folder.** On Windows and Linux, keep `runtime` beside the executable. Node.js and the scanner are included. Your first check requires no API key.
 
-Upgrading from 2.0.x? Download the full ZIP above and keep your old folder until the new app opens. The app reads your existing local scan history. [Older builds](https://github.com/nisconder/npm-safe/releases) remain available.
+To upgrade, close the running app and extract the full ZIP into a new folder. Keep the old folder until the new app opens. Your local scan history remains available. [Older builds](https://github.com/nisconder/npm-safe/releases) remain available.
 
 ## Check your first package
 
 The interface uses Chinese labels. Open **安装风险** (Installation risk), enter `lodash`, leave **自动识别** (Auto) selected and press Enter or click **生成风险卡** (Generate risk card). Check the resolved version, then read the individual findings.
+
+You can enter a release, a range or a tag, for example `lodash@4.17.21`, `express@^5` or `typescript@next`. Version 2.2 rechecks the version shown in search results and recent npm checks. Older records without a version still resolve by name.
 
 ![Example risk card with the pinned version, checks and supporting evidence](docs/desktop-preflight.png)
 

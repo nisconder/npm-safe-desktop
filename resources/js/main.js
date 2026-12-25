@@ -342,7 +342,9 @@ async function handleCheck() {
     const { packageName, safetyScore: score, inspectedAt: timestamp, riskLevel, version } = result;
     const level = Object.hasOwn(risks, riskLevel) ? risks[riskLevel][2] : "dangerous";
     const label = `${packageKind(result)}风险卡已生成 · ${packageName}@${version}`;
-    try { await callEngine("addHistory", { packageName, level, score, timestamp }); }
+    try { await callEngine("addHistory", {
+      packageName, level, score, timestamp, ...(result.sourceKind === "npm" && { version }),
+    }); }
     catch { return setStatus(label + "。检查历史写入失败，请检查存储权限和磁盘空间。", "error"); }
     setStatus(label, "success");
   }, message => {
@@ -355,6 +357,12 @@ function renderList(area, rows, empty, render) {
   area.innerHTML = rows.length ? rows.map(render).join("") : `<div class="empty">${empty}</div>`;
 }
 
+// Older rows do not identify a release. Only replay an explicit npm version.
+function releaseTarget(name, version) {
+  return typeof version === "string" && /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version)
+    ? name + "@" + version : name;
+}
+
 function handleSearch() {
   const query = byId("search-query").value.trim(), area = byId("search-result");
   if (!query) return;
@@ -363,8 +371,8 @@ function handleSearch() {
     setStatus(`正在搜索 ${query} ...`);
     const results = await callEngine("searchPackages", { query, size });
     renderList(area, results, "没有找到匹配的包。", ({package: pkg, searchScore}) => `
-      <button class="search-item" data-name="${esc(pkg.name)}">
-        <span class="pkg-name">${esc(pkg.name)}@${esc(pkg.version)}</span>
+      <button class="search-item" data-name="${esc(releaseTarget(pkg.name, pkg.version))}">
+        <span class="pkg-name">${esc(releaseTarget(pkg.name, pkg.version))}</span>
         ${pkg.description ? `<span class="pkg-desc">${esc(pkg.description)}</span>` : ""}
         <span class="pkg-meta">相关度 ${(searchScore ?? 0).toFixed(2)}</span>
       </button>`);
@@ -592,17 +600,19 @@ async function renderOverview() {
     byId("gauge-label").textContent = count ? `平均安全评分 (${count} 次检查)` : "等待数据";
     byId("gauge-summary").innerHTML = count
       ? `平均分 ${badge(level, score + "/100")} ${levels[level]}` : "暂无检查记录";
-    renderList(recent, history.slice(0, 8), "还没有检查记录。点击右上角的「检查安装风险」开始。", h => `
-      <button class="recent-item" data-name="${esc(h.packageName)}">
+    renderList(recent, history.slice(0, 8), "还没有检查记录。点击右上角的「检查安装风险」开始。", h => {
+      const target = esc(releaseTarget(h.packageName, h.version));
+      return `<button class="recent-item" data-name="${target}" title="重新检查 ${target}">
         <span class="recent-item-main">
-          <span class="recent-item-name">${esc(h.packageName)}</span>
+          <span class="recent-item-name">${target}</span>
           <span class="recent-item-time">${formatDate(h.timestamp)}</span>
         </span>
         <span class="recent-item-score">
           ${badge(h.level, levels[h.level] ?? h.level)}
           ${Number.isFinite(h.score) ? `<span>${h.score}/100</span>` : ""}
         </span>
-      </button>`);
+      </button>`;
+    });
   } catch (error) { recent.innerHTML = errorPanel(error.message, "加载仪表盘失败"); }
 }
 

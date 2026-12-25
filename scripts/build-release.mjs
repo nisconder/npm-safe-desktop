@@ -4,6 +4,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { homedir } from "node:os";
+import { copyRuntimeCore, verifyReleaseContents } from "./release-content.mjs";
 
 const desktop = fileURLToPath(new URL("../", import.meta.url));
 const coreRoot = fs.realpathSync(path.join(desktop, "node_modules/@npm-safe/core"));
@@ -62,12 +64,7 @@ async function license() {
 
 // Generate Windows resources in the private build tree, never next to the Go source.
 function resources() {
-  const icon = fs.readFileSync(path.join(desktop, "resources/icons/appIcon.png"));
-  const header = Buffer.from("00000100010000000000010020000000000016000000", "hex");
-  header[6] = icon.readUInt32BE(16) % 256;
-  header[7] = icon.readUInt32BE(20) % 256;
-  header.writeUInt32LE(icon.length, 14);
-  write(path.join(stage, "app.ico"), Buffer.concat([header, icon]));
+  copy(path.join(desktop, "scripts/app.ico"), path.join(stage, "app.ico"));
   copy(path.join(desktop, "scripts/app.manifest"), path.join(stage, "app.manifest"));
   write(path.join(stage, "app.rc"), `3 ICON "app.ico"
 1 24 "app.manifest"
@@ -99,12 +96,16 @@ function buildWails() {
   if (mac) ld += ' -extldflags "-framework UniformTypeIdentifiers"';
   if (releases && !dev) ld += ` -X main.releases=https://github.com/${releases}/releases/latest`;
   run("go", ["build", ...flags, "-trimpath", "-buildvcs=false", "-ldflags", ld, "-o", binary, "."], stage);
-  if (bundle) write(path.resolve(dir, "../Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+  if (bundle) {
+    copy(path.join(desktop, "scripts/app.icns"), path.resolve(dir, "../Resources/app.icns"));
+    write(path.resolve(dir, "../Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>npm-safe</string><key>CFBundleExecutable</key><string>npm-safe</string>
+<key>CFBundleIconFile</key><string>app.icns</string>
 <key>CFBundleIdentifier</key><string>org.npmsafe.desktop</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>${version}</string><key>CFBundleVersion</key><string>${version}</string>
 <key>NSHighResolutionCapable</key><true/></dict></plist>`);
+  }
   if (dev) return;
   const modules = run("go", ["list", ...flags, "-deps", "-f",
     "{{if and .Module (not .Module.Main)}}{{.Module.Path}}|{{.Module.Dir}}{{end}}", "."], desktop, true);
@@ -135,9 +136,10 @@ function buildLegacy() {
 }
 
 function deploy() {
-  const core = path.join(runtime, "core");
+  const core = path.join(runtime, "core"), deployed = path.join(stage, "deployed-core");
   run(execPath, [pnpm, "--config.node-linker=hoisted", "--config.inject-workspace-packages=true",
-    "--filter", "@npm-safe/core", "deploy", "--prod", "--frozen-lockfile", "--offline", "--ignore-scripts", core], coreRoot);
+    "--filter", "@npm-safe/core", "deploy", "--prod", "--frozen-lockfile", "--offline", "--ignore-scripts", deployed], coreRoot);
+  copyRuntimeCore(deployed, core);
   const sqlite = "node_modules/better-sqlite3/build/Release/better_sqlite3.node";
   copy(path.join(coreRoot, sqlite), path.join(core, sqlite));
   copy(path.join(coreRoot, "LICENSE"), path.join(core, "LICENSE"));
@@ -166,10 +168,14 @@ try {
     write(path.join(app, "README.txt"), `npm-safe ${version} (${target})\n\nExtract the complete ZIP. Open ${bundle ? "npm-safe.app" : "the npm-safe executable"}.\n` +
       "Node.js and the core engine are included. Keep the runtime directory with the application.\n" +
       "Use the OS webview (WebView2 / WebKit / WebKitGTK). To upgrade, download and extract a new full ZIP.\n");
-    const zip = path.join(output, `npm-safe-${target}.zip`);
+    const zip = path.join(stage, `npm-safe-${target}.zip`);
     await archiveFolder(app, zip, { followSymlinks: true });
     const unpacked = path.join(stage, "extracted app with spaces");
     await extract(zip, unpacked);
+    const home = homedir();
+    const roots = [desktop, coreRoot, stage];
+    if (path.dirname(home) !== path.parse(home).root) roots.push(home);
+    verifyReleaseContents(unpacked, roots);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(unpacked, "release-info.json"), "utf8")), info);
     const check = path.join(unpacked, bundle, "runtime");
     const entry = legacy ? path.join(unpacked, engine, "main.mjs") : path.join(check, "engine.mjs");
@@ -182,12 +188,14 @@ try {
       const db = new DatabaseManager(":memory:");
       try { assert.equal(db.getDb().prepare("SELECT 41 + 1").pluck().get(), 42); }
       finally { db.close(); }`], check);
+    const verifiedZip = path.join(output, path.basename(zip));
+    copy(zip, verifiedZip);
     write(path.join(output, `release-info-${target}.json`), info);
     if (target === "windows-x64") {
-      copy(zip, path.join(output, "npm-safe-release.zip"));
+      copy(verifiedZip, path.join(output, "npm-safe-release.zip"));
       if (legacy) copy(path.join(app, "resources.neu"), path.join(output, "resources.neu"));
     }
-    console.log("Verified extracted release", zip);
+    console.log("Verified extracted release", verifiedZip);
   }
 } finally {
   assert.equal(path.dirname(fs.realpathSync(stage)), fs.realpathSync(dist));
