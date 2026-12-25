@@ -20,6 +20,8 @@ To upgrade, close the running app and extract the full ZIP into a new folder. Ke
 
 The interface uses Chinese labels. Open **安装风险** (Installation risk), enter `lodash`, leave **自动识别** (Auto) selected and press Enter or click **生成风险卡** (Generate risk card). Check the resolved version, then read the individual findings.
 
+You can enter a release, a range or a tag, for example `lodash@4.17.21`, `express@^5` or `typescript@next`. Version 2.2 rechecks the version shown in search results and recent npm checks. Older records without a version still resolve by name.
+
 ![Example risk card with the pinned version, checks and supporting evidence](docs/desktop-preflight.png)
 
 | Card | What to do |

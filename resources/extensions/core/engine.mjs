@@ -22,8 +22,8 @@ function log(message) {
   catch { /* Diagnostic logging must not change a result. */ }
 }
 
-const record = ({ packageName, level, score, timestamp }) => engine.recordHistoryEntry({
-  packageName, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
+const record = ({ packageName, version, level, score, timestamp }) => engine.recordHistoryEntry({
+  packageName, version, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
   timestamp: timestamp ?? new Date().toISOString(),
 });
 
