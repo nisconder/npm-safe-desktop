@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,9 @@ const require = createRequire(import.meta.url);
 const { archiveFolder, extract } = createRequire(require.resolve('@neutralinojs/neu'))('zip-lib');
 const profile = 'C:\\Users\\fixture developer';
 function temporary(t: TestContext) {
-  const root = mkdtempSync(join(tmpdir(), 'npm-safe-release-'));
+  // macOS exposes /private/var through /var. zip-lib compares extracted paths
+  // against the real target, so start the fixture below the same physical root.
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'npm-safe-release-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
