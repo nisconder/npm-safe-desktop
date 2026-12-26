@@ -1,6 +1,6 @@
 # 参与桌面端开发
 
-Wails 宿主内嵌本地 HTML、CSS 和 JavaScript。前端通过 `Engine.Call` 调用 Go 宿主，宿主通过标准输入输出与 Node 子进程交换 JSON-RPC 消息。兼容版沿用 Neutralino 的扩展通信方式。两版共用 `resources/extensions/core/engine.mjs` 中的 22 个允许操作和 CLI 数据库。
+Wails 宿主内嵌本地 HTML、CSS 和 JavaScript。前端通过 `Engine.Call` 调用 Go 宿主，宿主通过标准输入输出与 Node 子进程交换 JSON-RPC 消息。兼容版沿用 Neutralino 的扩展通信方式。两版共用 `resources/extensions/core/engine.mjs` 和 `workflows.mjs` 中的具名操作以及 CLI 数据库。CI 试用区仅在网页视图中读取文件，没有上传或通用文件读取接口。
 
 ## 开发与打包
 

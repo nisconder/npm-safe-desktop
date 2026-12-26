@@ -1,6 +1,6 @@
 # Contributing to npm-safe Desktop
 
-The Wails host embeds the local HTML, CSS and JavaScript. Its single `Engine.Call` binding forwards requests to a child process using JSON-RPC on standard input and output. Both frontends share the same 22 allowed operations in `resources/extensions/core/engine.mjs`. The legacy Neutralino host uses its extension transport. Both builds share the CLI database.
+The Wails host embeds the local HTML, CSS and JavaScript. Its single `Engine.Call` binding forwards requests to a child process using JSON-RPC on standard input and output. Both frontends share the named operations in `resources/extensions/core/engine.mjs` and `workflows.mjs`. The CI reader stays in the webview and has no file or upload RPC. The legacy Neutralino host uses its extension transport. Both builds share the CLI database.
 
 ## Development and packaging
 
