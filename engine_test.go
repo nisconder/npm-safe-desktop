@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -27,6 +28,23 @@ func TestVersion(t *testing.T) {
 	}
 	if available(strings.NewReader("invalid"), "2.0.4") != "" {
 		t.Fatal("invalid manifest accepted")
+	}
+}
+
+func TestEmbeddedScripts(t *testing.T) {
+	index, err := assets.ReadFile("resources/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scripts := regexp.MustCompile(`<script src="(js/[^"]+)"></script>`).FindAllSubmatch(index, -1)
+	if len(scripts) == 0 || string(scripts[len(scripts)-1][1]) != "js/main.js" {
+		t.Fatal("workflow scripts must load before startup")
+	}
+	for _, script := range scripts {
+		path := "resources/" + string(script[1])
+		if data, err := assets.ReadFile(path); err != nil || len(data) == 0 {
+			t.Fatalf("missing embedded script %s: %v", path, err)
+		}
 	}
 }
 

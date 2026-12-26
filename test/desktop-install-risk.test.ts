@@ -1,10 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { source } from './desktop-scripts.js';
 import vm from 'node:vm';
-
-const source = readFileSync(new URL('../resources/js/main.js', import.meta.url), 'utf8')
-  .split('void startApp().catch(')[0];
 
 function assessment(packageKind = 'npm') {
   const isPlugin = packageKind === 'dsh-plugin';
@@ -18,7 +15,11 @@ function assessment(packageKind = 'npm') {
     riskLevel: 'low',
     safetyScore: 100,
     summary: '检查完成',
-    checks: [],
+    checks: ['source-pin', 'lifecycle', 'dependency-specs', ...(isPlugin ? ['bundle-manifest', 'patch-file', 'peer-version', 'host-dependencies'] : [])]
+      .map(id => ({ id, status: 'pass', label: id, detail: 'checked' })),
+    pinnedSpec: (isPlugin ? '@example/dsh-plugin' : 'lodash') + '@1.2.3',
+    coverage: { status: 'complete', filesScanned: 2, filesSkipped: 0, truncated: false, severeFindings: 0,
+      omittedFindings: 0, deferredRuntimePaths: 0, startupReviews: 0, integrityMismatch: false },
     findings: [],
     safeInstallCommand: isPlugin ? 'dsh plugin --profile web add @example/dsh-plugin@1.2.3' : 'npm install lodash@1.2.3',
     inspectedAt: '2026-11-13T12:00:00Z',
@@ -99,6 +100,7 @@ describe('desktop package-type preflight', () => {
       assert.equal(page.calls[1].method, 'addHistory');
       assert.equal(page.calls[1].data.level, 'safe');
       assert.equal(page.calls[1].data.version, '1.2.3');
+      assert.deepEqual(page.calls[1].data.origin, { sourceKind: 'npm', targetKind, pinnedSpec: result.pinnedSpec });
       assert.equal(page.elements['check-target-kind'].disabled, false);
       assert.equal(page.elements['check-name'].disabled, false);
       assert.equal(page.elements['check-btn'].disabled, false);
@@ -106,16 +108,19 @@ describe('desktop package-type preflight', () => {
   });
 
   it('does not turn a GitHub manifest version into a pinned npm release', async () => {
-    const page = form('auto', { ...assessment(), sourceKind: 'github' });
+    const pinnedSpec = 'github:sample/orbit#' + 'a'.repeat(40);
+    const page = form('auto', { ...assessment(), sourceKind: 'github', pinnedSpec });
     await page.scan();
     assert.equal(page.calls[1].data.version, undefined);
+    assert.deepEqual(page.calls[1].data.origin, { sourceKind: 'github', targetKind: 'auto', pinnedSpec });
+    assert.doesNotMatch(page.elements['check-result'].innerHTML, /data-copy-command|data-compare-name/);
   });
 
   it('rechecks the exact version in recent records and keeps old unversioned rows readable', async () => {
     const elements = new Map<string, any>();
     const context = vm.createContext({
       document: { getElementById(id: string) {
-        if (!elements.has(id)) elements.set(id, { style: {} });
+        if (!elements.has(id)) elements.set(id, { style: {}, querySelectorAll: () => [] });
         return elements.get(id);
       } },
       saved: ['1.2.3-rc.1+build', undefined, 'latest'].map((version, i) => ({
@@ -126,9 +131,11 @@ describe('desktop package-type preflight', () => {
     await vm.runInContext('callEngine = async () => saved; renderOverview()', context);
     const html = elements.get('recent-checks').innerHTML;
     assert.match(html, /data-name="@team\/pkg0@1\.2\.3-rc\.1\+build"/);
-    assert.match(html, /data-name="@team\/pkg1"/);
-    assert.match(html, /data-name="@team\/pkg2"/);
-    assert.doesNotMatch(html, /undefined|@latest/);
+    assert.match(html, /data-complete="@team\/pkg1"/);
+    assert.match(html, /data-complete="@team\/pkg2"/);
+    assert.doesNotMatch(html, /data-name="@team\/pkg[12]/);
+    assert.match(html, /data-name="@team\/pkg0@latest"/);
+    assert.doesNotMatch(html, /undefined/);
   });
 
   it('preserves the scan when history cannot be written and hides private error details', async () => {
@@ -147,7 +154,8 @@ describe('desktop package-type preflight', () => {
     page.render();
     const html = page.elements['check-result'].innerHTML;
     assert.doesNotMatch(html, /<img/);
-    assert.equal(html.split('x&quot;&#39;&gt;&lt;img src=&quot;bad&quot;&gt;&amp;').length - 1, 4);
+    assert.ok(html.includes('x&quot;&#39;&gt;&lt;img src=&quot;bad&quot;&gt;&amp;'));
+    assert.doesNotMatch(html, /data-copy-command|data-open-source="/);
   });
 
   it('restores the form after a failed scan without recording a result', async () => {

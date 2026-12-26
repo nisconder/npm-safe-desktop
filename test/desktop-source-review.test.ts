@@ -1,13 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { source } from './desktop-scripts.js';
 import vm from 'node:vm';
-
-const source = readFileSync(new URL('../resources/js/main.js', import.meta.url), 'utf8')
-  .split('void startApp().catch(')[0];
 
 function assessment(name = 'example', version = '1.2.3', sourceKind = 'npm') {
   return { packageKind: 'npm', packageName: name, version, sourceKind, sourceLabel: 'npm registry',
+    pinnedSpec: name + '@' + version,
     sourceUrl: 'https://www.npmjs.com/package/example', riskLevel: 'low', safetyScore: 100,
     summary: '静态检查完成', checks: [], findings: [], safeInstallCommand: `npm install ${name}@${version}`,
     inspectedAt: '2026-11-13T12:00:00Z', integrityVerified: true };

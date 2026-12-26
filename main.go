@@ -17,6 +17,8 @@ import (
 )
 
 //go:embed resources/index.html resources/styles.css resources/js/main.js resources/icons/appIcon.svg
+//go:embed resources/js/workflow.js resources/js/records.js resources/js/watch.js
+//go:embed resources/js/comparison.js resources/js/ci-report.js resources/js/risk-actions.js
 var assets embed.FS
 
 //go:embed resources/icons/appIcon.png

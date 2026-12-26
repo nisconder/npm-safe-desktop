@@ -53,10 +53,16 @@ const methods = {
     const result = await engine.assessInstallRisk(d.input, d.profile ?? "web", d.targetKind ?? "auto");
     return result.sourceKind === "npm" ? { ...result, registryScope: engine.registryScope } : result;
   },
-  reviewPackageSource: d => reviewDesktopPackageSource(engine, d, log),
+  async reviewPackageSource(d) {
+    await ensureHistory();
+    return reviewDesktopPackageSource(engine, d, log);
+  },
   async checkPackage({ name }) {
     const result = await engine.checkPackage(name);
-    if (result.exists && result.security) await engine.recordCheckHistory(result);
+    if (result.exists && result.security) {
+      await ensureHistory();
+      await engine.recordCheckHistory(result);
+    }
     return result;
   },
   searchPackages: ({ query, size }) => engine.searchPackages(query, size ?? 20),
@@ -71,10 +77,13 @@ const methods = {
   getSetting: d => engine.getSetting(d.key),
   setSetting: d => engine.setSetting(d.key, d.value),
   async getHistory() {
-    await (migration ??= migrate().catch(() => log("History migration failed")));
+    await ensureHistory();
     return engine.getCheckHistory();
   },
-  addHistory: record,
+  async addHistory(data) {
+    await ensureHistory();
+    return record(data);
+  },
   async clearHistory() {
     await migration;
     await engine.clearCheckHistory();
@@ -90,6 +99,7 @@ const methods = {
   testLlmConnection: () => engine.testLlmConnection(),
 };
 let migration;
+function ensureHistory() { return migration ??= migrate().catch(() => log("History migration failed")); }
 export const supported = name => typeof name === "string" && Object.hasOwn(methods, name);
 export const close = () => { workflows.close(); engine.close(); };
 export async function invoke(method, data) {
