@@ -4,7 +4,7 @@
 
 Paste an npm package name or a public GitHub URL to see install scripts, dependency sources and risk findings. Read the evidence before deciding whether to copy the suggested command. **Generating a risk card and copying a command never install the package.**
 
-> This development branch builds on 2.2.0. The workflows below include an optional CI report reader. The download links point to published builds, whose features follow their release tags.
+> The 2.3.0 source tree pins the 87-rule scanner and adds evidence locations, version comparisons and an optional CI report reader. Downloads below point to the latest published build. Check its release tag for available features.
 
 ## Download and start
 
