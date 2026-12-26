@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="lid" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#6affe8"/>
+      <stop offset="1" stop-color="#25a4ff"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2=".72" y2="1">
+      <stop stop-color="#14b1fd"/>
+      <stop offset="1" stop-color="#104deb"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".3" y1="0" x2=".7" y2="1">
+      <stop stop-color="#186cfc"/>
+      <stop offset="1" stop-color="#2523a7"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#e1ffff" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#a4d6ff" stop-opacity=".12"/>
+    </linearGradient>
+    <path id="outline" d="M56 5Q64 1 72 5L113 25Q121 29 121 38V90Q121 99 113 103L72 123Q64 127 56 123L15 103Q7 99 7 90V38Q7 29 15 25Z"/>
+    <clipPath id="box"><use xlink:href="#outline"/></clipPath>
+  </defs>
+  <g clip-path="url(#box)">
+    <path fill="url(#left)" d="M6 24H122V128H6Z"/>
+    <path fill="url(#right)" d="M64 54L122 25V128H64Z"/>
+    <path fill="url(#lid)" d="M0 0H128V24L70 53Q64 56 58 53L0 24Z"/>
+    <path fill="#176ade" d="M26 37L83 8.5l19 9.5L45 46.5Z"/>
+    <path fill="#1544c2" d="M26 37l19 9.5v14L35.5 52 26 51Z"/>
+    <path d="M0 24L58 53Q64 56 70 53L128 24" fill="none" stroke="#bcfaff" stroke-opacity=".4" stroke-width="1.5"/>
+    <use xlink:href="#outline" fill="none" stroke="url(#edge)" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#0c1f96" stroke-opacity=".34" d="M32 75L56 96L97 55"/>
+    <path stroke="#fff" d="M32 73L56 94L97 53"/>
+  </g>
+</svg>

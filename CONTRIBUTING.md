@@ -4,7 +4,7 @@ The Wails host embeds the local HTML, CSS and JavaScript. Its single `Engine.Cal
 
 ## Development and packaging
 
-Place the `npm-store` core checkout beside `npm-safe-desktop`. Use Node.js 24, pnpm 10.34.5 and Go 1.26 or later. Windows builds need `windres` on PATH. Linux builds need GTK 3 and WebKitGTK 4.1 development packages.
+Place the `npm-store` core checkout beside `npm-safe-desktop`. Use Node.js 24, pnpm 10.34.5 and Go 1.26 or later. Windows builds need `windres` on PATH. Linux builds need GTK 3 and WebKitGTK 4.1 development packages. On macOS, install the Xcode Command Line Tools with an SDK that includes the UniformTypeIdentifiers framework.
 
 Run these commands in `npm-safe-desktop`. Building core before installing desktop dependencies lets pnpm link the local CLI.
 
