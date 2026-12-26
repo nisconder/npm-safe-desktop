@@ -12,7 +12,7 @@ function decisionState(card) {
   const r = card.assessment, review = card.review;
   const state = workflow.decision(r, { ...review, malicious: card.malicious }, sourceReviewInFlight.has(card.key));
   const ci = ciTrial.match(r);
-  const command = state === "preview" && !ci?.blocked ? r.safeInstallCommand : null;
+  const command = state === "preview" && !ci?.blocked && !ci?.alert ? r.safeInstallCommand : null;
   return { state, ci, command };
 }
 function decisionMarkup(card) {
@@ -36,6 +36,7 @@ function decisionMarkup(card) {
   if (state === "review" && card.review.superseded) detail = "上一张卡的复核不适用于本次结果。需要时请重新复核。";
   if (state === "review" && (card.review.error || card.review.report)) detail = "请查看源码复核结果及其覆盖范围。";
   if (state === "stop" && card.malicious) detail = "此卡的源码复核曾发现恶意行为，请核实证据。";
+  if (state === "preview" && ci?.alert) [title, detail] = ["核对项目报告中的风险信号", "关联报告中有高风险证据，请先核实。"];
   if (state === "preview" && ci?.blocked) [title, detail] = ["先核对项目阻断原因", "此版本的静态检查为低风险，关联的项目报告仍有阻断项。"];
   const panel = ci ? `<aside class="ci-context"><strong>${esc(ci.verdict)} · ${esc(ci.label)}</strong>
       <p>${esc(ci.policy)}</p><p class="muted">官方 npm 源 · 同版本历史快照，当前构建状态请以项目为准。</p></aside>` : "";

@@ -28,10 +28,11 @@ const workflow = (() => {
   function decision(result, review, busy = false) {
     const { coverage: c, sourceKind, integrityVerified, riskLevel, packageKind, checks, findings } = result;
     const model = review?.report;
-    if (!Array.isArray(checks) || !Array.isArray(findings) || checks.some(x => !x) || findings.some(f => !f)) return "missing";
     if (riskLevel === "high" || review?.malicious || model?.verdict === "malicious" || c?.severeFindings > 0 ||
-        c?.integrityMismatch || integrityVerified === false || findings?.some(f => f.severity === "danger") ||
-        checks?.some(x => x.status === "danger")) return "stop";
+        c?.integrityMismatch || integrityVerified === false ||
+        Array.isArray(findings) && findings.some(f => f?.severity === "danger") ||
+        Array.isArray(checks) && checks.some(x => x?.status === "danger")) return "stop";
+    if (!Array.isArray(checks) || !Array.isArray(findings) || checks.some(x => !x) || findings.some(f => !f)) return "missing";
     if (sourceKind === "github") return "manifest";
     if (!pin(result, "auto") || sourceKind !== "npm" || !text(result.inspectedAt) ||
         !Number.isFinite(Date.parse(result.inspectedAt))) return "missing";

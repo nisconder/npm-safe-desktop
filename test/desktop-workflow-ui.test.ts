@@ -35,6 +35,8 @@ test('replay preserves mode and never interprets GitHub evidence as a package re
 
 test('only an exact command and complete, consistent evidence can offer copying', () => {
   assert.equal(workflow.decision(card), 'preview');
+  assert.equal(workflow.decision({ riskLevel: 'high' }), 'stop');
+  assert.equal(workflow.decision({ integrityVerified: false }), 'stop');
   for (const riskLevel of ['low', 'medium', 'high', 'unknown']) {
     for (const status of ['complete', 'partial', 'unavailable', 'failed', undefined]) {
       for (const integrityVerified of [true, false, null, undefined]) {
@@ -97,6 +99,7 @@ test('CI trial rejects inconsistent row decisions and summaries, bad types, unre
     replace({ version: 'latest' }), replace({ level: '__proto__' }), replace({ findingCount: -1 }),
     replace({ blockingReasons: ['advisory'] }), replace({ blockingReasons: ['threshold'] }),
     replace({ blockingReasons: ['unknown'] }), replace({ deepScanStatus: 'partial' }), replace({ exists: false }),
+    replace({ sourceReview: { status: 'complete' } }), replace({ malwareAdvisories: [] }),
     replace({ startupAnalysis: { reviews: 'invalid' } }), replace({ ruleIds: ['<svg>'] }),
     { ...report, dependencyCount: 10001, packages: Array(10001).fill(row) },
   ]) assert.throws(() => trial.project(invalid));
@@ -136,6 +139,11 @@ test('CI side-by-side is opt-in and requires a unique exact public npm match wit
       pair.checked = true;
       assert.equal(match(), null);
     }
+    await load({ ...report, packages: [{ ...row, sourceReview: { status: 'complete', verdict: 'malicious' } },
+      report.packages[1], report.packages[2]] });
+    pair.checked = true;
+    assert.equal(match().blocked, false);
+    assert.equal(match().alert, true);
     const stale = load(report);
     elements.get('ci-clear').onclick();
     await stale;

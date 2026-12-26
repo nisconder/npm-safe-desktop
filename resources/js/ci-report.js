@@ -18,6 +18,7 @@ const ciTrial = (() => {
     if (row.reviews) hints.push(row.reviews + " 条启动复核");
     if (row.reviewRoute) hints.push("需要复核");
     if (row.sourceGap) hints.push("源码复核未定");
+    if (row.maliciousReview) hints.push("源码复核发现恶意行为");
     if (row.advisoryGap) hints.push("公告不可用");
     return hints;
   }
@@ -62,7 +63,13 @@ const ciTrial = (() => {
         if (has("incomplete")) observed.deepIncomplete++;
         if (has("history-error")) observed.errors++;
       }
-      if (p.startupAnalysis !== undefined && !record(p.startupAnalysis)) invalid();
+      if (p.startupAnalysis !== undefined && (!record(p.startupAnalysis) ||
+          !integer(p.startupAnalysis.deferredRuntimePaths) || !Array.isArray(p.startupAnalysis.reviews))) invalid();
+      if (p.malwareAdvisories !== undefined && (!record(p.malwareAdvisories) ||
+          !["matched", "no-match", "unavailable", "not-applicable"].includes(p.malwareAdvisories.status))) invalid();
+      if (p.sourceReview !== undefined && (!record(p.sourceReview) ||
+          !["complete", "skipped", "failed"].includes(p.sourceReview.status) ||
+          !["benign", "unknown", "malicious"].includes(p.sourceReview.verdict))) invalid();
       const deferred = p.startupAnalysis?.deferredRuntimePaths ?? 0, reviews = p.startupAnalysis?.reviews ?? [];
       const ids = p.ruleIds ?? [];
       if (!integer(deferred) || !Array.isArray(reviews) || !Array.isArray(ids) || ids.length > 8 ||
@@ -74,6 +81,7 @@ const ciTrial = (() => {
         reviewRoute: ["manual-review", "unresolved", "source-fallback"].includes(p.reviewRoute),
         advisoryGap: p.malwareAdvisories?.status === "unavailable",
         sourceGap: ["skipped", "failed"].includes(p.sourceReview?.status) || p.sourceReview?.verdict === "unknown",
+        maliciousReview: p.sourceReview?.verdict === "malicious",
       };
     });
     if (Object.keys(observed).some(k => input.summary[k] !== observed[k]) ||
@@ -93,7 +101,9 @@ const ciTrial = (() => {
     const matches = report.packages.filter(r => r.name === card.packageName && r.version === card.version);
     if (matches.length !== 1) return null;
     const row = matches[0];
-    return { blocked: group(row) === "block", label: reason(row) || "此项未阻断", policy: policy(report), verdict: verdict(report) };
+    const alert = row.maliciousReview || row.level === "dangerous";
+    const label = reason(row) || (alert ? "此项未阻断，仍有高风险发现" : "此项未阻断");
+    return { blocked: group(row) === "block", alert, label, policy: policy(report), verdict: verdict(report) };
   }
   function draw(page = 0) {
     if (!report) return;
