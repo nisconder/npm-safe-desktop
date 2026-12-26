@@ -105,6 +105,27 @@ func TestLocalEngine(t *testing.T) {
 	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
 		t.Fatal("legacy history not migrated")
 	}
+	pin := "github:sample/orbit#" + strings.Repeat("a", 40)
+	invoke("addHistory", map[string]any{
+		"packageName": "orbit-demo", "level": "safe", "score": 95, "timestamp": "2099-01-01T00:00:00Z",
+		"origin": map[string]any{"sourceKind": "github", "pinnedSpec": pin, "targetKind": "npm"},
+	})
+	row := invoke("getHistory", req).([]any)[0].(map[string]any)
+	if row["packageName"] != "orbit-demo" || row["version"] != nil || row["origin"].(map[string]any)["pinnedSpec"] != pin {
+		t.Fatalf("history lost the original source: %v", row)
+	}
+	if v := invoke("refreshWatched", map[string]any{"name": "not-watched", "operationId": "test-unwatched"}); v != "removed" {
+		t.Fatal("unwatched package was not skipped")
+	}
+	if v := invoke("cancelOperation", map[string]any{"operationId": "not-running"}); v != false {
+		t.Fatal("unexpected cancellation")
+	}
+	for _, name := range []string{"resolveComparison", "compareReleases", "comparisonReport"} {
+		if _, err := engine.Call(name, map[string]any{"name": "github:o/r", "operationId": "test-invalid"}); err == nil ||
+			strings.Contains(err.Error(), "Invalid engine request") {
+			t.Errorf("%s should reject this input without a network call: %v", name, err)
+		}
+	}
 	if v := invoke("clearHistory", req); v != nil {
 		t.Fatal("void method must return null", v)
 	}

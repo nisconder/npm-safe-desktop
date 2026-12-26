@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import { NpmSafeEngine, DatabaseManager, CacheManager } from "@npm-safe/core";
+import { NpmSafeEngine, DatabaseManager, CacheManager, parseRegistrySpec } from "@npm-safe/core";
+import { desktopWorkflows } from "./workflows.mjs";
 import { desktopLlmStatus, reviewDesktopPackageSource } from "./source-review.mjs";
 
 const home = path.join(os.homedir(), ".npm-safe");
@@ -22,8 +23,8 @@ function log(message) {
   catch { /* Diagnostic logging must not change a result. */ }
 }
 
-const record = ({ packageName, version, level, score, timestamp }) => engine.recordHistoryEntry({
-  packageName, version, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
+const record = ({ packageName, version, level, score, timestamp, origin }) => engine.recordHistoryEntry({
+  packageName, version, origin, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
   timestamp: timestamp ?? new Date().toISOString(),
 });
 
@@ -31,7 +32,7 @@ async function migrate() {
   if (!fs.existsSync(history) || (await engine.getCheckHistory(1)).length) return;
   const legacy = JSON.parse(fs.readFileSync(history, "utf8"));
   if (!Array.isArray(legacy)) return;
-  for (const entry of legacy) if (entry?.packageName) await record(entry);
+  for (const entry of legacy) if (entry?.packageName) await record({ ...entry, origin: undefined });
   fs.rmSync(history, { force: true });
 }
 
@@ -45,8 +46,13 @@ async function refresh(run, message) {
 }
 
 // Only named desktop operations cross either transport. Never expose getLlmConfig or generic dispatch.
+const workflows = desktopWorkflows(engine, parseRegistrySpec);
 const methods = {
-  assessInstallRisk: d => engine.assessInstallRisk(d.input, d.profile ?? "web", d.targetKind ?? "auto"),
+  ...workflows.methods,
+  async assessInstallRisk(d) {
+    const result = await engine.assessInstallRisk(d.input, d.profile ?? "web", d.targetKind ?? "auto");
+    return result.sourceKind === "npm" ? { ...result, registryScope: engine.registryScope } : result;
+  },
   reviewPackageSource: d => reviewDesktopPackageSource(engine, d, log),
   async checkPackage({ name }) {
     const result = await engine.checkPackage(name);
@@ -85,7 +91,7 @@ const methods = {
 };
 let migration;
 export const supported = name => typeof name === "string" && Object.hasOwn(methods, name);
-export const close = () => engine.close();
+export const close = () => { workflows.close(); engine.close(); };
 export async function invoke(method, data) {
   if (!supported(method) || !data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid engine request");
   return (await methods[method](data)) ?? null;
