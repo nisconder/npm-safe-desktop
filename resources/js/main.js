@@ -266,9 +266,14 @@ function checkRow({status, label, detail}) {
     <div><div class="risk-check-label">${esc(label)}</div><div class="risk-check-detail">${esc(detail)}</div></div>
     <span class="risk-check-status">${text}</span></div>`;
 }
+function findingLocation({ filePath, lineNumber }) {
+  if (typeof filePath !== "string" || !filePath || filePath.length > 512) return "";
+  const line = Number.isSafeInteger(lineNumber) && lineNumber > 0 ? ":" + lineNumber : "";
+  return `<p class="risk-location"><span>证据位置</span> <code dir="ltr">${esc(filePath + line)}</code></p>`;
+}
 const findingRow = f => `<article class="risk-finding ${esc(f.severity)}">
   <i class="risk-finding-marker" aria-hidden="true"></i><div>
-    <div class="risk-finding-title">${esc(f.title)}</div><p>${esc(f.detail)}</p>
+    <div class="risk-finding-title">${esc(f.title)}</div>${findingLocation(f)}<p>${esc(f.detail)}</p>
     <div class="risk-finding-action">建议 · ${esc(f.recommendation)}</div></div></article>`;
 function riskSection(title, detail, layout, content) {
   return `<section class="risk-section"><div class="risk-section-heading"><span>${title}</span><small>${detail}</small></div>

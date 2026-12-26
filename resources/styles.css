@@ -166,6 +166,9 @@ p, code, .card, .status-bar, .result-area { overflow-wrap: anywhere; }
 .risk-check-icon, .risk-check-status, .source-review-result > strong { color: var(--tone, var(--ink)); }
 .risk-check-status { flex: none; font-size: 13px; margin-left: auto; }
 .risk-finding-marker { flex: none; }
+.risk-finding > div { min-width: 0; }
+.risk-location { margin: 3px 0 5px; color: var(--muted); font-size: 13px; }
+.risk-location code { margin-left: 4px; color: var(--accent); user-select: text; }
 .risk-finding + .risk-finding, .source-review-findings li + li { margin-top: 14px; }
 .risk-finding-action, .source-review-diagnostic { color: var(--md-yellow); margin-top: 4px; }
 .source-review-panel p { margin-top: 8px; }

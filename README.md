@@ -22,6 +22,8 @@ To upgrade, close the running app and extract the full ZIP into a new folder. Ke
 
 The interface uses Chinese labels. Open **检查 → 安装风险** (Check → Installation risk), enter `lodash`, leave **自动识别** (Auto) selected and press Enter or click **生成风险卡** (Generate risk card). Check the resolved version, then read the individual findings.
 
+When a finding includes **证据位置** (Evidence location), use the package-relative path and optional line number to inspect that release. A location such as `package/.npmrc:2` points to the second line in the published file. The card does not display a credential excerpt or open a local file.
+
 You can enter a release, a range or a tag, for example `lodash@4.17.21`, `express@^5` or `typescript@next`. Rechecks use the saved npm release or GitHub commit. Incomplete records require an explicit source before a new check.
 
 ![Example risk card with the pinned version, checks and supporting evidence](docs/desktop-preflight.png)
