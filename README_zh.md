@@ -4,15 +4,23 @@
 
 把 npm 包名或公开 GitHub 仓库地址粘贴进窗口，就能查看安装脚本、依赖来源和具体风险。你可以先读完证据，再决定要不要复制安装命令。**生成风险卡和复制命令都不会安装任何东西。**
 
-## 在 Windows 上打开
+## 下载与启动
 
-1. 使用 Windows x64 完整 ZIP。新版本请查看[桌面版发布页](https://github.com/nisconder/npm-safe-desktop/releases)，此前的安装包仍在[原下载页](https://github.com/nisconder/npm-safe/releases)。已有便携包可直接从下一步开始。不同版本的界面和文件名可能略有差异。
-2. 把整个 ZIP 解压到新文件夹。将 `runtime` 文件夹和 `npm-safe.exe` 放在一起。
-3. 双击 `npm-safe.exe`。程序自带 Node.js 和扫描引擎，首次检查无需配置模型或 API 密钥。
+| 下载完整 ZIP | 解压后打开 | 系统组件 |
+|---|---|---|
+| [Windows x64](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-windows-x64.zip) | `npm-safe.exe` | WebView2 |
+| [Linux x64](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-linux-x64.zip) | `npm-safe` | GTK 3 和 WebKitGTK 4.1 |
+| [macOS（Intel）](https://github.com/nisconder/npm-safe-desktop/releases/latest/download/npm-safe-macos-x64.zip) | `npm-safe.app` | 系统 WebKit |
+
+**请将整个 ZIP 解压到新文件夹。** Windows 和 Linux 用户需将 `runtime` 与程序放在一起。应用自带 Node.js 和扫描引擎，第一次检查无需配置 API 密钥。
+
+升级前先退出应用，把完整 ZIP 解压到新目录。新版会读取本机已有的扫描历史，确认启动成功后再清理旧目录。[旧版安装包](https://github.com/nisconder/npm-safe/releases)仍可下载。
 
 ## 检查第一个包
 
 打开左侧的**安装风险**，输入 `lodash`，保留**自动识别**，按回车或点击**生成风险卡**。先看解析出的版本，再展开风险项核对原因。
+
+2.2 支持指定版本、范围或标签，例如 `lodash@4.17.21`、`express@^5` 或 `typescript@next`。点击搜索结果或最近检查中的包名，会按显示的版本复查。旧历史缺少版本号时，仍按包名查询。
 
 ![示例风险卡，展示锁定的版本、检查结果与证据](docs/desktop-preflight.png)
 

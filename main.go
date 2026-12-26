@@ -12,11 +12,15 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
-//go:embed resources/index.html resources/styles.css resources/js/main.js resources/icons
+//go:embed resources/index.html resources/styles.css resources/js/main.js resources/icons/appIcon.svg
 var assets embed.FS
+
+//go:embed resources/icons/appIcon.png
+var appIcon []byte
 
 func main() {
 	ui, err := fs.Sub(assets, "resources")
@@ -30,6 +34,9 @@ func main() {
 		AssetServer:      &assetserver.Options{Assets: ui, Middleware: localContent},
 		OnDomReady:       func(ctx context.Context) { go checkUpdates(ctx) },
 		OnStartup:        engine.start, OnShutdown: engine.stop, Bind: []any{engine},
+		Linux: &linux.Options{
+			Icon: appIcon, WebviewGpuPolicy: linux.WebviewGpuPolicyNever,
+		},
 		Windows: &windows.Options{
 			WindowClassName: "org.npmsafe.desktop", DLLSearchPaths: windows.DLLSearchSystem32,
 		},

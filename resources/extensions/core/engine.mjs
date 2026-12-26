@@ -22,8 +22,8 @@ function log(message) {
   catch { /* Diagnostic logging must not change a result. */ }
 }
 
-const record = ({ packageName, level, score, timestamp }) => engine.recordHistoryEntry({
-  packageName, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
+const record = ({ packageName, version, level, score, timestamp }) => engine.recordHistoryEntry({
+  packageName, version, level: level ?? "unknown", score: typeof score === "number" ? score : 0,
   timestamp: timestamp ?? new Date().toISOString(),
 });
 
@@ -33,6 +33,15 @@ async function migrate() {
   if (!Array.isArray(legacy)) return;
   for (const entry of legacy) if (entry?.packageName) await record(entry);
   fs.rmSync(history, { force: true });
+}
+
+// Both transports forward error.message verbatim. Keep registry and storage
+// diagnostics private, and only report completion after an explicit success.
+async function refresh(run, message) {
+  try {
+    if (await run() === true) return;
+  } catch { /* Use the same public error as a false SDK result. */ }
+  throw new Error(message);
 }
 
 // Only named desktop operations cross either transport. Never expose getLlmConfig or generic dispatch.
@@ -51,8 +60,8 @@ const methods = {
     await engine.addToWatchlist(name);
   },
   removeFromWatchlist: d => engine.removeFromWatchlist(d.name),
-  refreshPackage: async d => { await engine.refreshPackage(d.name); },
-  refreshAll: async () => { await engine.refreshAll(); },
+  refreshPackage: ({ name }) => refresh(() => engine.refreshPackage(name), "包刷新失败，请稍后重试。"),
+  refreshAll: () => refresh(() => engine.refreshAll(), "未能完成全部刷新，部分包可能仍显示旧数据，请稍后重试。"),
   getSetting: d => engine.getSetting(d.key),
   setSetting: d => engine.setSetting(d.key, d.value),
   async getHistory() {

@@ -98,10 +98,37 @@ describe('desktop package-type preflight', () => {
       });
       assert.equal(page.calls[1].method, 'addHistory');
       assert.equal(page.calls[1].data.level, 'safe');
+      assert.equal(page.calls[1].data.version, '1.2.3');
       assert.equal(page.elements['check-target-kind'].disabled, false);
       assert.equal(page.elements['check-name'].disabled, false);
       assert.equal(page.elements['check-btn'].disabled, false);
     }
+  });
+
+  it('does not turn a GitHub manifest version into a pinned npm release', async () => {
+    const page = form('auto', { ...assessment(), sourceKind: 'github' });
+    await page.scan();
+    assert.equal(page.calls[1].data.version, undefined);
+  });
+
+  it('rechecks the exact version in recent records and keeps old unversioned rows readable', async () => {
+    const elements = new Map<string, any>();
+    const context = vm.createContext({
+      document: { getElementById(id: string) {
+        if (!elements.has(id)) elements.set(id, { style: {} });
+        return elements.get(id);
+      } },
+      saved: ['1.2.3-rc.1+build', undefined, 'latest'].map((version, i) => ({
+        packageName: '@team/pkg' + i, version, level: 'safe', score: 100, timestamp: '2026-12-25T01:00:00Z',
+      })),
+    });
+    vm.runInContext(source, context);
+    await vm.runInContext('callEngine = async () => saved; renderOverview()', context);
+    const html = elements.get('recent-checks').innerHTML;
+    assert.match(html, /data-name="@team\/pkg0@1\.2\.3-rc\.1\+build"/);
+    assert.match(html, /data-name="@team\/pkg1"/);
+    assert.match(html, /data-name="@team\/pkg2"/);
+    assert.doesNotMatch(html, /undefined|@latest/);
   });
 
   it('preserves the scan when history cannot be written and hides private error details', async () => {

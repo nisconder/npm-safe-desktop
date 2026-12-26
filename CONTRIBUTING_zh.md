@@ -4,7 +4,7 @@ Wails 宿主内嵌本地 HTML、CSS 和 JavaScript。前端通过 `Engine.Call` 
 
 ## 开发与打包
 
-请将核心仓库 `npm-store` 与本仓库 `npm-safe-desktop` 放在同一级目录。解压版自带运行时。开发使用 Node.js 24、pnpm 10.34.5 和 Go 1.26 或更高版本。Windows 需要在 PATH 中提供 `windres`，Linux 需要 GTK 3 和 WebKitGTK 4.1 开发包。
+请将核心仓库 `npm-store` 与本仓库 `npm-safe-desktop` 放在同一级目录。解压版自带运行时。开发使用 Node.js 24、pnpm 10.34.5 和 Go 1.26 或更高版本。Windows 需要在 PATH 中提供 `windres`，Linux 需要 GTK 3 和 WebKitGTK 4.1 开发包。macOS 需要安装 Xcode 命令行工具，所用 SDK 应包含 UniformTypeIdentifiers 框架。
 
 以下命令从 `npm-safe-desktop` 根目录执行。先构建核心，再安装桌面依赖，以便 pnpm 能链接本地 CLI。
 
