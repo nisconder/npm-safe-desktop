@@ -2,6 +2,7 @@
 <html lang="zh-CN" class="window-native">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>npm-safe</title>
     <link rel="icon" href="icons/appIcon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
@@ -16,21 +17,22 @@
           <div class="nav-subtitle">依赖安全检查</div>
         </div>
         <div class="nav-items">
-          <button class="nav-item active" data-tab="overview" aria-current="page">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>总览</button>
           <button class="nav-item" data-tab="check">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6"/></svg>安装风险</button>
-          <button class="nav-item" data-tab="search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6"/></svg>搜索</button>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6"/></svg>检查</button>
+          <button class="nav-item active" data-tab="overview" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>记录</button>
           <button class="nav-item" data-tab="watch">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>监控</button>
-          <button class="nav-item" data-tab="rules">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l2 2 4-4M12 6h9M3 13l2 2 4-4M12 14h9M3 20h18"/></svg>评价体系</button>
-          <button class="nav-item" data-tab="llm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 2.4 6.6L20 12l-6.6 2.4L11 21l-2.4-6.6L2 12l6.6-2.4z M19 2v5m-2.5-2.5h5"/></svg>LLM</button>
           <button class="nav-item" data-tab="settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z"/></svg>设置</button>
+          <button class="nav-item extra-tab" data-tab="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6"/></svg>搜索</button>
+          <button class="nav-item extra-tab" data-tab="rules">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l2 2 4-4M12 6h9M3 13l2 2 4-4M12 14h9M3 20h18"/></svg>扫描规则</button>
+          <button class="nav-item extra-tab" data-tab="llm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 2.4 6.6L20 12l-6.6 2.4L11 21l-2.4-6.6L2 12l6.6-2.4z M19 2v5m-2.5-2.5h5"/></svg>模型</button>
         </div>
+        <button class="nav-toggle" type="button" id="nav-toggle" aria-expanded="false">展开全部入口</button>
       </nav>
       <div class="app-content">
         <div class="custom-title-bar" id="title-bar">
@@ -57,60 +59,79 @@
           </div>
         </div>
         <header class="top-app-bar">
-          <h1 class="top-app-bar-title" id="top-title">总览</h1>
+          <h1 class="top-app-bar-title" id="top-title">记录</h1>
+          <nav class="section-tabs" id="check-tabs" aria-label="检查方式" hidden>
+            <button data-page="check">安装风险</button><button data-page="search">搜索 npm</button>
+          </nav>
+          <nav class="section-tabs" id="settings-tabs" aria-label="配置分类" hidden>
+            <button data-page="settings">常规</button><button data-page="rules">扫描规则</button><button data-page="llm">模型</button>
+          </nav>
           <button id="new-check" class="btn filled">检查安装风险</button>
         </header>
         <main class="app-main">
           <section id="tab-overview" class="tab-panel active">
-            <div class="dashboard-grid">
-              <div class="dashboard-card gauge-card">
-                <div class="card-title">整体安全评分</div>
-                <div class="gauge-wrapper">
-                  <svg class="gauge" viewBox="0 0 200 110">
-                    <defs>
-                      <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" style="stop-color:var(--md-error)" />
-                        <stop offset="50%" style="stop-color:var(--md-yellow)" />
-                        <stop offset="100%" style="stop-color:var(--md-safe)" />
-                      </linearGradient>
-                    </defs>
-                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" pathLength="100" />
-                    <path id="gauge-arc" class="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" pathLength="100" />
-                    <text id="gauge-value" x="100" y="85" text-anchor="middle" class="gauge-value">0</text>
-                    <text id="gauge-label" x="100" y="102" text-anchor="middle" class="gauge-label">等待数据</text>
-                  </svg>
-                </div>
-                <div class="gauge-summary" id="gauge-summary">暂无检查记录</div>
-              </div>
-              <div class="dashboard-card activity">
-                <div class="card-title">近 7 日检查</div>
-                <div class="stat-number" id="weekly-count">0</div>
-                <div class="stat-label">次</div>
-                <div class="mini-chart" id="weekly-chart"></div>
-              </div>
-              <div class="dashboard-card">
-                <div class="card-title">总检查次数</div>
-                <div class="stat-number" id="total-count">0</div>
-                <div class="stat-label">次</div>
-              </div>
-              <div class="dashboard-card distribution">
-                <div class="card-title">风险分布</div>
-                <div class="risk-bars" id="risk-bars">
-                  <div class="risk-bar-row"><span class="risk-dot safe"></span><span>安全</span><span class="risk-count" id="risk-safe">0</span></div>
-                  <div class="risk-bar-row"><span class="risk-dot suspicious"></span><span>可疑</span><span class="risk-count" id="risk-suspicious">0</span></div>
-                  <div class="risk-bar-row"><span class="risk-dot dangerous"></span><span>危险</span><span class="risk-count" id="risk-dangerous">0</span></div>
-                  <div class="risk-bar-row"><span class="risk-dot unknown"></span><span>未知</span><span class="risk-count" id="risk-unknown">0</span></div>
-                </div>
-              </div>
+            <div class="section-tabs records-mode" aria-label="记录来源">
+              <button id="show-history" aria-pressed="true">检查历史</button>
+              <button id="show-ci" aria-pressed="false">CI 报告 <small>试用</small></button>
             </div>
-            <div class="dashboard-card recent-card">
-              <div class="card-title">最近检查</div>
-              <div id="recent-checks" class="recent-list"></div>
+            <div id="history-panel">
+              <div class="history-summary">
+                <div role="status" aria-atomic="true">
+                  <h2 id="history-count">正在读取本地历史…</h2>
+                  <p class="muted" id="history-note"></p>
+                </div>
+                <input type="search" id="history-query" autocomplete="off" placeholder="筛选包名、版本或提交" aria-label="筛选包名、版本或提交" />
+                <button id="history-refresh" class="btn btn-sm" aria-disabled="true">重新读取</button>
+              </div>
+              <div class="metric-row" id="risk-bars" role="group" aria-label="全部历史，按检查结果筛选">
+                <button data-level="all" aria-pressed="true">全部记录 <strong id="total-count">—</strong></button>
+                <button data-level="dangerous" class="dangerous" aria-pressed="false">危险 <strong id="risk-dangerous">—</strong></button>
+                <button data-level="unknown" class="unknown" aria-pressed="false">未知 <strong id="risk-unknown">—</strong></button>
+                <button data-level="suspicious" class="suspicious" aria-pressed="false">可疑 <strong id="risk-suspicious">—</strong></button>
+                <button data-level="safe" class="safe" aria-pressed="false">低风险 <strong id="risk-safe">—</strong></button>
+              </div>
+              <div class="card records-card" id="history-results" hidden>
+                <div id="recent-checks" class="recent-list"></div>
+                <div id="history-pager" class="pager"></div>
+              </div>
+              <details class="stats" id="history-stats" hidden>
+                <summary>全部历史统计</summary>
+                <div class="stats-row">
+                  <span id="gauge-summary"></span>
+                  <span>近 7 日检查 <strong id="weekly-count">—</strong> 次</span>
+                  <div class="mini-chart" id="weekly-chart"></div>
+                </div>
+                <p class="muted">按检查次数统计，包含重复检查。平均分不能代表项目风险。</p>
+              </details>
+            </div>
+            <div id="ci-panel" hidden>
+              <div class="card ci-reader">
+                <h2 class="card-title">读取本机 CI 报告</h2>
+                <p>选择 <code>npm-safe ci --json</code> 的输出。只在本窗口读取，不上传、不写入检查历史。最多 4 MiB、10,000 项。</p>
+                <div class="actions">
+                  <input id="ci-file" type="file" accept=".json,application/json" aria-label="选择本机 CI 报告" />
+                  <button id="ci-clear" class="btn btn-sm" hidden>移除报告</button>
+                </div>
+                <p id="ci-status" role="status"></p>
+              </div>
+              <div id="ci-content" hidden>
+                <div class="ci-verdict" id="ci-verdict"></div>
+                <label class="pair-check"><input id="ci-pair" type="checkbox" />在风险卡旁显示同一来源、同一精确版本的报告项</label>
+                <div class="metric-row" id="ci-groups" role="group" aria-label="按报告分组"></div>
+                <div class="card records-card">
+                  <div class="records-toolbar">
+                    <input type="search" id="ci-query" aria-label="筛选报告" placeholder="筛选包名、版本或规则" autocomplete="off" />
+                    <span class="muted" id="ci-count" role="status"></span>
+                  </div>
+                  <div id="ci-rows"></div>
+                  <div class="pager" id="ci-pager"></div>
+                </div>
+              </div>
             </div>
           </section>
           <section id="tab-check" class="tab-panel">
             <div class="preflight-hero">
-              <div class="preflight-copy"><p>检查 npm 包或 GitHub 仓库，生成固定版本的安装命令。应用不会执行安装。</p></div>
+              <div class="preflight-copy"><p>检查 npm 包或 GitHub 仓库，查看证据和安装建议。应用不会执行安装。</p></div>
               <div class="preflight-legend" aria-label="风险等级说明">
                 <span><i class="legend-dot low"></i>低风险</span>
                 <span><i class="legend-dot medium"></i>需审查</span>
@@ -118,6 +139,7 @@
               </div>
             </div>
             <div class="preflight-input-card">
+              <p id="manual-source" class="muted" hidden></p>
               <div class="preflight-input-row">
                 <label class="text-field preflight-field"><span>npm 包名或 GitHub 地址</span>
                 <input id="check-name" type="text" placeholder="lodash@4.17.21、express@^5 或仓库地址" autocomplete="off" spellcheck="false" aria-describedby="check-scope-hint" /></label>
@@ -149,6 +171,7 @@
             </div>
           </section>
           <section id="tab-search" class="tab-panel">
+            <p class="muted search-hint">点击搜索后会将关键词发送到 npm 注册表。</p>
             <div class="panel-header">
               <label class="text-field"><span>搜索关键词</span>
                 <input id="search-query" type="text" /></label>
@@ -163,8 +186,17 @@
               <label class="text-field"><span>要监控的包名</span>
                 <input id="watch-name" type="text" /></label>
               <button id="watch-add-btn" class="btn filled">添加</button>
-              <button id="watch-refresh-btn" class="btn outlined">刷新全部</button>
+              <button id="watch-refresh-btn" class="btn outlined" disabled>刷新关注项（0）</button>
             </div>
+            <p class="muted watch-hint">只更新关注包的最新元数据和评分，不下载归档。已启用模型时可能调用模型分析元数据。</p>
+            <div class="watch-actions">
+              <span id="watch-progress" role="status"></span>
+              <button id="watch-cancel" class="btn btn-sm" hidden>取消刷新</button>
+              <button id="watch-retry" class="btn btn-sm" hidden>重试失败项</button>
+              <button id="watch-resume" class="btn btn-sm" hidden>继续未完成项</button>
+              <button id="watch-reload" class="btn btn-sm" hidden>重新读取清单</button>
+            </div>
+            <progress id="watch-meter" hidden aria-label="刷新进度"></progress>
             <div id="watch-result" class="result-area"></div>
           </section>
           <section id="tab-rules" class="tab-panel">
@@ -250,7 +282,37 @@
         </main>
       </div>
     </div>
+    <dialog id="compare-dialog" aria-labelledby="compare-title">
+      <header class="compare-titlebar">
+        <h2 id="compare-title">版本对比</h2>
+        <button class="btn text btn-sm" id="compare-close">关闭</button>
+      </header>
+      <div class="compare-body">
+        <div id="compare-base"></div>
+        <form id="compare-form" class="panel-header">
+          <label class="text-field"><span>目标版本、范围或标签</span>
+            <input id="compare-selector" maxlength="256" required autocomplete="off" spellcheck="false" placeholder="例如 1.1.0、^2 或 latest" /></label>
+          <button class="btn" id="compare-resolve">解析版本</button>
+        </form>
+        <div id="compare-confirm" hidden>
+          <strong id="compare-pair"></strong>
+          <p>将重新下载这两个版本的归档并静态检查。不会安装，也不会执行脚本或调用模型。</p>
+          <button id="compare-start" class="btn filled">确认下载并对比</button>
+        </div>
+        <div class="compare-state">
+          <span id="compare-status" role="status"></span>
+          <button id="compare-cancel" class="btn btn-sm" hidden>取消</button>
+        </div>
+        <div id="compare-result"></div>
+      </div>
+    </dialog>
     <div role="status" aria-live="polite" id="status-bar" class="status-bar">就绪</div>
+    <script src="js/workflow.js"></script>
+    <script src="js/records.js"></script>
+    <script src="js/watch.js"></script>
+    <script src="js/comparison.js"></script>
+    <script src="js/ci-report.js"></script>
+    <script src="js/risk-actions.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

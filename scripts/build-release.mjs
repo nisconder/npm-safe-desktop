@@ -155,7 +155,7 @@ try {
     : legacy ? "../../../runtime/core/dist/index.js" : "./core/dist/index.js";
   assert.equal(src.split('from "@npm-safe/core"').length, 2);
   write(path.join(ext, "engine.mjs"), src.replace('from "@npm-safe/core"', () => "from " + JSON.stringify(core)));
-  copy(path.join(desktop, engine, "source-review.mjs"), path.join(ext, "source-review.mjs"));
+  for (const file of ["source-review.mjs", "workflows.mjs"]) copy(path.join(desktop, engine, file), path.join(ext, file));
   copy(execPath, path.join(runtime, node));
   if (!win) fs.chmodSync(path.join(runtime, node), 0o755);
   if (dev) run(binary, [], dir);

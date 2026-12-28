@@ -3,6 +3,7 @@ const shell = () => globalThis.go?.main?.Engine;
 const byId = id => document.getElementById(id);
 const openUrl = url => shell() ? runtime.BrowserOpenURL(url) : Neutralino.os.open(url);
 const pending = new Map(), listening = new Set();
+const operationId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
 
 // Register legacy listeners once on first use. Match both operation and request.
 function registerEngineEvents(method) {
@@ -15,7 +16,9 @@ function registerEngineEvents(method) {
 
 async function callEngine(method, data = {}, options = {}) {
   const host = shell(), review = method === "reviewPackageSource";
-  const delay = review ? Math.min(2147483647, Math.max(120000, Number(options.timeoutMs) || 0)) : 30000;
+  const deadlines = { refreshWatched: 125000, resolveComparison: 35000, compareReleases: 185000, assessInstallRisk: 120000 };
+  const delay = review ? Math.min(2147483647, Math.max(120000, Number(options.timeoutMs) || 0)) :
+    Object.hasOwn(deadlines, method) ? deadlines[method] : 30000;
   const id = host ? null : crypto.randomUUID(), key = method + ":" + id;
   let timer;
   try {
@@ -91,21 +94,32 @@ function persistPref(key, value) {
 }
 
 const panels = {
-  overview: renderOverview, watch: renderWatchlist, settings: renderInstallGate, rules: renderRules,
+  overview: renderOverview, watch: () => watchlist.load(), settings: renderInstallGate, rules: renderRules,
   llm: renderLlmConfig, check: null, search: null,
 };
+let currentTab = "overview", expanded = false;
+function updateNavigation() {
+  const root = ({ search: "check", rules: "settings", llm: "settings" })[currentTab] || currentTab;
+  const active = expanded ? currentTab : root;
+  document.body.classList.toggle("expanded-nav", expanded);
+  byId("nav-toggle").textContent = expanded ? "收起分组入口" : "展开全部入口";
+  byId("nav-toggle").setAttribute("aria-expanded", String(expanded));
+  for (const item of document.querySelectorAll(".nav-item")) {
+    const selected = item.dataset.tab === active;
+    item.classList.toggle("active", selected);
+    if (selected) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+    if (selected) byId("top-title").textContent = item.textContent.trim();
+  }
+  for (const key of ["check", "settings"]) byId(key + "-tabs").hidden = expanded || key !== root;
+  for (const btn of document.querySelectorAll("[data-page]")) btn.setAttribute("aria-pressed", String(btn.dataset.page === currentTab));
+}
 function switchTab(tab, save = true) {
   if (!Object.hasOwn(panels, tab)) return;
-  const btn = document.querySelector(`.nav-item[data-tab='${tab}']`);
-  if (!btn) return;
-  for (const item of document.querySelectorAll(".nav-item, .tab-panel")) {
-    item.classList.remove("active");
-    item.removeAttribute("aria-current");
-  }
-  btn.classList.add("active");
-  btn.setAttribute("aria-current", "page");
-  byId("tab-" + tab).classList.add("active");
-  byId("top-title").textContent = btn.textContent.trim();
+  if (currentTab !== tab) setStatus("就绪");
+  currentTab = tab;
+  updateNavigation();
+  for (const panel of document.querySelectorAll(".tab-panel")) panel.classList.toggle("active", panel.id === "tab-" + tab);
   byId("new-check").hidden = tab !== "overview";
   document.querySelector(".app-main").scrollTop = 0;
   if (save) persistPref(LAST_TAB_KEY, tab);
@@ -117,6 +131,7 @@ async function preferences() {
   let tab;
   try {
     apply(localStorage.getItem(THEME_KEY));
+    expanded = localStorage.getItem("npm-safe-expanded-nav") === "true";
     tab = localStorage.getItem(LAST_TAB_KEY);
   } catch { /* Disk preferences still work. */ }
   try {
@@ -139,10 +154,10 @@ function sourceReviewTimeout({timeoutMs}) {
 }
 const isMalicious = r => r?.status === "complete" && r.verdict === "malicious";
 function riskVerdictMarkup(result, card) {
-  const malicious = isMalicious(card?.review.report);
+  const malicious = card?.malicious || isMalicious(card?.review.report);
   const [en, zh] = malicious ? risks.high : Object.hasOwn(risks, result.riskLevel) ? risks[result.riskLevel] : risks.medium;
   return `<span class="risk-verdict-label">${malicious ? "总体风险" : "静态风险"}</span>
-    <strong>${en}</strong><span>${zh}</span>`;
+    <strong>${zh}</strong><span lang="en">${en}</span>`;
 }
 
 const count = x => Number.isFinite(x) && x >= 0 ? x.toLocaleString("zh-CN") : "0";
@@ -202,7 +217,8 @@ function updateSourceReview(card) {
   const panel = riskPart("source-review-panel"), verdict = riskPart("risk-verdict");
   if (panel) panel.innerHTML = sourceReviewMarkup(card);
   if (verdict) verdict.innerHTML = riskVerdictMarkup(card.assessment, card);
-  riskPart("risk-card")?.classList.toggle("risk-source-malicious", isMalicious(card.review.report));
+  riskPart("risk-card")?.classList.toggle("risk-source-malicious", !!card.malicious || isMalicious(card.review.report));
+  refreshDecision(card);
   bindSourceReview(card);
 }
 
@@ -229,7 +245,12 @@ async function handleSourceReview(card) {
       throw new Error("源码复核返回的包或版本与当前风险卡不一致，请重新检查。");
     }
     if (!result.security?.sourceReview) throw new Error("源码复核未返回结果，请检查 LLM 设置与后端诊断。");
-    card.review = { report: { ...result.security.sourceReview, historyWriteFailed: result.historyWriteFailed } };
+    const { sourceReview, overallLevel, staticScan } = result.security;
+    if (isMalicious(sourceReview)) card.malicious = true;
+    const unresolved = overallLevel !== "safe" || staticScan?.contentScan?.status !== "complete" ||
+      staticScan.contentScan.integrityVerified !== true || staticScan.contentScan.startupAnalysis?.reviews?.length > 0 ||
+      staticScan.contentScan.startupAnalysis?.deferredRuntimePaths > 0;
+    card.review = { unresolved, report: { ...sourceReview, historyWriteFailed: result.historyWriteFailed } };
   } catch (err) {
     card.review = { error: err.message ?? "源码复核失败" };
   } finally {
@@ -245,75 +266,28 @@ function checkRow({status, label, detail}) {
     <div><div class="risk-check-label">${esc(label)}</div><div class="risk-check-detail">${esc(detail)}</div></div>
     <span class="risk-check-status">${text}</span></div>`;
 }
+function findingLocation({ filePath, lineNumber }) {
+  if (typeof filePath !== "string" || !filePath || filePath.length > 512) return "";
+  const line = Number.isSafeInteger(lineNumber) && lineNumber > 0 ? ":" + lineNumber : "";
+  return `<p class="risk-location"><span>证据位置</span> <code dir="ltr">${esc(filePath + line)}</code></p>`;
+}
 const findingRow = f => `<article class="risk-finding ${esc(f.severity)}">
   <i class="risk-finding-marker" aria-hidden="true"></i><div>
-    <div class="risk-finding-title">${esc(f.title)}</div><p>${esc(f.detail)}</p>
+    <div class="risk-finding-title">${esc(f.title)}</div>${findingLocation(f)}<p>${esc(f.detail)}</p>
     <div class="risk-finding-action">建议 · ${esc(f.recommendation)}</div></div></article>`;
 function riskSection(title, detail, layout, content) {
   return `<section class="risk-section"><div class="risk-section-heading"><span>${title}</span><small>${detail}</small></div>
     <div class="${layout}">${content}</div></section>`;
 }
 
-function renderInstallRisk(result) {
-  const { packageName: name, version, checks = [], findings = [], sourceKind, safeInstallCommand } = result;
-  const card = activeRiskCard = sourceKind === "npm" ? {
-    name, version, key: JSON.stringify([name, version]), assessment: result, review: {},
-    exactVersion: /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version),
-  } : null;
-  const checkedAt = new Date(result.inspectedAt).toLocaleString("zh-CN", {
-    month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
-  const integrity = result.integrityVerified === true ? "npm 完整性已验证"
-    : sourceKind === "github" ? "已固定 commit" : "发布内容未完成完整性验证";
-  const command = esc(safeInstallCommand);
-  const title = result.packageKind === "dsh-plugin" ? "DSH 安装契约" : "npm 安装检查";
-  const details = findings.map(findingRow).join("") || '<div class="risk-clear">✓ 没有需要展开的风险项。</div>';
-  byId("check-result").innerHTML = `
-    <article class="install-risk-card risk-${esc(result.riskLevel)}" data-risk-card>
-      <header class="risk-card-header">
-        <div><div class="risk-source-line"><span>${packageKind(result)}</span>
-          <span>${esc(result.sourceLabel)}</span><span class="source-divider">/</span>
-          <button class="source-link" data-open-source="${esc(result.sourceUrl)}">查看来源</button></div>
-          <h3>${esc(name)}</h3><div class="risk-version">${esc(version)}</div></div>
-        <div class="risk-verdict" data-risk-verdict>${riskVerdictMarkup(result, card)}</div>
-      </header>
-      <div class="risk-summary-row">
-        <div class="risk-score-block"><span class="risk-score">${esc(result.safetyScore)}</span>
-          <span class="risk-score-denominator">/100</span><span class="risk-score-label">静态安全分</span></div>
-        <p>${esc(result.summary)}</p>
-      </div>
-      ${riskSection(title, checks.length + " 项证据", "risk-check-grid", checks.map(checkRow).join(""))}
-      ${riskSection("需要处理", findings.length + " 项", "risk-findings", details)}
-      ${card ? `<section class="source-review-panel" data-source-review-panel aria-live="polite">${sourceReviewMarkup(card)}</section>` : ""}
-      ${riskSection("固定来源安装命令", "仅复制，不执行", "command-row", `<code>${command}</code>
-        <button class="copy-command-btn" data-copy-command="${command}">复制安装命令</button>`)}
-      <footer class="risk-card-footer"><span>扫描于 ${esc(checkedAt)}</span><span>${integrity}</span></footer>
-    </article>`;
-  if (card) bindSourceReview(card);
-  onRiskClick("copy-command", async event => {
-    const button = event.currentTarget;
-    try {
-      const command = button.dataset.copyCommand;
-      if (shell()) {
-        if (!(await runtime.ClipboardSetText(command))) throw new Error("复制失败");
-      } else await Neutralino.clipboard.writeText(command);
-      button.textContent = "已复制";
-      setTimeout(() => { button.textContent = "复制安装命令"; }, 1600);
-      setStatus("固定来源安装命令已复制；npm-safe 没有执行安装", "success");
-    } catch (err) {
-      setStatus(err.message ?? "复制失败", "error");
-    }
-  });
-
-  onRiskClick("open-source", event => {
-    const url = event.currentTarget.dataset.openSource;
-    if (/^https?:\/\//.test(url)) openUrl(url);
-  });
-}
-
 function checkName(name, kind = "auto") {
   if (byId("check-btn").disabled) return;
   switchTab("check");
+  byId("manual-source").hidden = true;
+  if (!name) {
+    activeRiskCard = null;
+    byId("check-result").textContent = "";
+  }
   byId("check-name").value = name;
   byId("check-target-kind").value = kind;
   if (name) void handleCheck();
@@ -330,6 +304,7 @@ async function handleCheck() {
   }
   return runAction(byId("check-btn"), async () => {
     activeRiskCard = null;
+    if (byId("manual-source")) byId("manual-source").hidden = true;
     inputField.disabled = kindField.disabled = true;
     setStatus(`正在生成安装风险卡: ${input} ...`);
     byId("check-result").innerHTML = `
@@ -338,14 +313,19 @@ async function handleCheck() {
         <div><strong>正在核对发布内容</strong><p>识别包类型，检查安装脚本、依赖来源与发布完整性。</p></div>
       </div>`;
     const result = await callEngine("assessInstallRisk", { input, profile: "web", targetKind });
-    renderInstallRisk(result);
+    renderInstallRisk(result, targetKind);
     const { packageName, safetyScore: score, inspectedAt: timestamp, riskLevel, version } = result;
-    const level = Object.hasOwn(risks, riskLevel) ? risks[riskLevel][2] : "dangerous";
+    const origin = workflow.pin(result, targetKind);
+    const outcome = workflow.decision(result);
+    const level = outcome === "stop" ? "dangerous" : ["missing", "retry", "coverage"].includes(outcome) ? "unknown" :
+      Object.hasOwn(risks, riskLevel) ? risks[riskLevel][2] : "unknown";
     const label = `${packageKind(result)}风险卡已生成 · ${packageName}@${version}`;
+    if (!origin) return setStatus(label + "。来源无法固定，本次未写入历史。", "error");
     try { await callEngine("addHistory", {
-      packageName, level, score, timestamp, ...(result.sourceKind === "npm" && { version }),
+      packageName, level, score, timestamp, origin, ...(result.sourceKind === "npm" && { version }),
     }); }
     catch { return setStatus(label + "。检查历史写入失败，请检查存储权限和磁盘空间。", "error"); }
+    if (currentTab === "overview" && byId("history-panel") && !byId("history-panel").hidden) void renderOverview();
     setStatus(label, "success");
   }, message => {
     byId("check-result").innerHTML = `<div class="preflight-error"><strong>无法生成风险卡</strong>
@@ -357,7 +337,7 @@ function renderList(area, rows, empty, render) {
   area.innerHTML = rows.length ? rows.map(render).join("") : `<div class="empty">${empty}</div>`;
 }
 
-// Older rows do not identify a release. Only replay an explicit npm version.
+// Search only. History always uses the validated stored origin.
 function releaseTarget(name, version) {
   return typeof version === "string" && /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version)
     ? name + "@" + version : name;
@@ -380,32 +360,9 @@ function handleSearch() {
   }, message => { area.innerHTML = errorPanel(message, "搜索失败"); });
 }
 
-async function renderWatchlist() {
-  const area = byId("watch-result");
-  try {
-    renderList(area, await callEngine("getWatchlist"), "监控列表为空。", name => `
-      <div class="list-item"><span class="name">${esc(name)}</span>
-        <div class="actions">
-          <button class="btn btn-sm" data-name="${esc(name)}">检查</button>
-          <button class="btn btn-sm btn-danger" data-remove="${esc(name)}">移除</button>
-        </div>
-      </div>`);
-  } catch (error) { area.innerHTML = errorPanel(error.message); }
-}
-
-function updateWatch(button, method, name, message) {
-  return runAction(button, async () => {
-    if (!name) setStatus("正在刷新全部…");
-    await callEngine(method, name ? { name } : {});
-    if (method === "addToWatchlist") byId("watch-name").value = "";
-    await renderWatchlist();
-    setStatus(message, "success");
-  });
-}
-
 function handleWatchAdd() {
   const name = byId("watch-name").value.trim();
-  if (name) return updateWatch(byId("watch-add-btn"), "addToWatchlist", name, `已添加 ${name} 到监控列表`);
+  if (name) return watchlist.edit("addToWatchlist", name);
 }
 
 function settingAction(write) {
@@ -569,55 +526,15 @@ async function handleLlmReset() {
 
 function formatDate(iso) {
   const d = new Date(iso);
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return Number.isFinite(d.getTime()) ? d.toLocaleString("zh-CN", { year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "时间未知";
 }
-
-const levels = { safe: "安全", suspicious: "可疑", dangerous: "危险", unknown: "未知" };
-const localDay = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
-async function renderOverview() {
-  const recent = byId("recent-checks");
-  try {
-    const history = await callEngine("getHistory");
-    const week = Array(7).fill(0), start = localDay(new Date()) - 6;
-    const counts = { safe: 0, suspicious: 0, dangerous: 0, unknown: 0 };
-    let sum = 0, count = 0;
-    for (const { timestamp, level, score } of history) {
-      const day = localDay(new Date(timestamp)) - start;
-      if (day >= 0 && day < 7) week[day]++;
-      counts[Object.hasOwn(counts, level) ? level : "unknown"]++;
-      if (Number.isFinite(score)) { sum += score; count++; }
-    }
-    byId("total-count").textContent = history.length;
-    byId("weekly-count").textContent = week.reduce((a, b) => a + b, 0);
-    for (const [key, n] of Object.entries(counts)) byId("risk-" + key).textContent = n;
-    const max = Math.max(1, ...week);
-    byId("weekly-chart").innerHTML = week.map((n, i) =>
-      `<div class="mini-bar" style="height: ${100 * n / max}%" title="${i === 6 ? "今天" : (6-i) + " 天前"}检查 ${n} 次"></div>`).join("");
-    const score = count ? Math.round(sum / count) : 0;
-    const level = score >= 80 ? "safe" : score >= 50 ? "suspicious" : "dangerous";
-    byId("gauge-arc").style.strokeDasharray = `${Math.max(0, Math.min(100, score))} 100`;
-    byId("gauge-value").textContent = score;
-    byId("gauge-label").textContent = count ? `平均安全评分 (${count} 次检查)` : "等待数据";
-    byId("gauge-summary").innerHTML = count
-      ? `平均分 ${badge(level, score + "/100")} ${levels[level]}` : "暂无检查记录";
-    renderList(recent, history.slice(0, 8), "还没有检查记录。点击右上角的「检查安装风险」开始。", h => {
-      const target = esc(releaseTarget(h.packageName, h.version));
-      return `<button class="recent-item" data-name="${target}" title="重新检查 ${target}">
-        <span class="recent-item-main">
-          <span class="recent-item-name">${target}</span>
-          <span class="recent-item-time">${formatDate(h.timestamp)}</span>
-        </span>
-        <span class="recent-item-score">
-          ${badge(h.level, levels[h.level] ?? h.level)}
-          ${Number.isFinite(h.score) ? `<span>${h.score}/100</span>` : ""}
-        </span>
-      </button>`;
-    });
-  } catch (error) { recent.innerHTML = errorPanel(error.message, "加载仪表盘失败"); }
-}
+function renderOverview() { return records.load(); }
 
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const esc = value => String(value).replace(/[&<>"']/g, c => entities[c]);
+const esc = value => String(value)
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "�")
+  .replace(/[&<>"']/g, c => entities[c]);
 
 function legacyScript(name) {
   return new Promise((resolve, reject) => {
@@ -638,15 +555,31 @@ async function startApp() {
     globalThis.NpmSafeWindowControls.init();
     void checkForUpdates();
   }
-  document.querySelectorAll(".nav-item").forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
+  document.querySelectorAll(".nav-item, [data-page]").forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab || btn.dataset.page));
+  byId("nav-toggle").onclick = () => {
+    expanded = !expanded;
+    try { localStorage.setItem("npm-safe-expanded-nav", String(expanded)); } catch { /* Session only. */ }
+    updateNavigation();
+  };
+  records.init();
+  watchlist.init();
+  comparison.init();
+  ciTrial.init();
   byId("theme-toggle").onclick = () => {
     const light = document.body.classList.toggle("light-theme");
     persistPref(THEME_KEY, light ? "light" : "dark");
   };
+  const invalidateCard = () => {
+    if (!activeRiskCard) return;
+    activeRiskCard = null;
+    byId("check-result").innerHTML = '<p class="muted">目标或检查类型已更改，请重新生成风险卡。</p>';
+  };
+  byId("check-name").addEventListener("input", invalidateCard);
+  byId("check-target-kind").addEventListener("change", invalidateCard);
   byId("llm-provider").onchange = updateLlmReasoningAvailability;
   const clicks = {
     check: handleCheck, search: handleSearch, "watch-add": handleWatchAdd,
-    "watch-refresh": e => updateWatch(e.currentTarget, "refreshAll", "", "刷新完成"),
+    "watch-refresh": () => watchlist.refresh(),
     "setting-get": () => settingAction(false), "setting-set": () => settingAction(true), "gate-save": handleGateSave,
     "rules-load": handleLoadRulePlugins, "llm-save": handleLlmSave, "llm-test": handleLlmTest, "llm-reset": handleLlmReset,
   };
@@ -657,11 +590,18 @@ async function startApp() {
   byId("rules-list").onchange = changeRule;
   byId("new-check").onclick = () => checkName("");
   document.querySelector(".app-main").onclick = event => {
-    const button = event.target.closest("button[data-name], button[data-remove], button[data-example]");
+    const button = event.target.closest("button[data-name], button[data-remove], button[data-example], button[data-compare-name], button[data-complete]");
     if (!button) return;
-    const {name, remove, example, targetKind} = button.dataset;
-    if (remove) void updateWatch(button, "removeFromWatchlist", remove, `已移除 ${remove}`);
-    else checkName(name ?? example, targetKind);
+    const { name, remove, example, targetKind, compareName, from, complete } = button.dataset;
+    if (remove) void watchlist.edit("removeFromWatchlist", remove);
+    else if (compareName) comparison.open(compareName, from);
+    else if (complete !== undefined) {
+      if (byId("check-btn").disabled) return;
+      checkName("");
+      const hint = byId("manual-source");
+      hint.textContent = `原记录 ${complete} 缺少固定来源。请填写完整的 npm 版本或 GitHub 提交，确认后再检查。`;
+      hint.hidden = false;
+    } else checkName(name ?? example, targetKind);
   };
   await preferences();
 }

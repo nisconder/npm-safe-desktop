@@ -1,0 +1,72 @@
+{
+  "dir": "sample-project",
+  "scannedAt": "2026-12-26T04:22:01.597Z",
+  "dependencyCount": 3,
+  "registryScope": "npm-public",
+  "failLevel": "dangerous",
+  "deep": true,
+  "failed": true,
+  "summary": {
+    "safe": 2,
+    "suspicious": 0,
+    "dangerous": 0,
+    "unknown": 1,
+    "errors": 0,
+    "deepIncomplete": 1
+  },
+  "packages": [
+    {
+      "name": "orbit-demo",
+      "exists": true,
+      "version": "1.0.0",
+      "level": "safe",
+      "score": 100,
+      "findingCount": 0,
+      "blockingReasons": [],
+      "deepScanStatus": "complete",
+      "startupAnalysis": {
+        "entries": 1,
+        "parsedFiles": 1,
+        "deferredRuntimePaths": 0,
+        "reviews": [],
+        "activities": []
+      }
+    },
+    {
+      "name": "orbit-demo",
+      "exists": true,
+      "version": "1.1.0",
+      "level": "safe",
+      "score": 92,
+      "findingCount": 1,
+      "blockingReasons": [],
+      "ruleIds": [
+        "install-script"
+      ],
+      "deepScanStatus": "complete",
+      "startupAnalysis": {
+        "entries": 2,
+        "parsedFiles": 2,
+        "deferredRuntimePaths": 0,
+        "reviews": [],
+        "activities": []
+      }
+    },
+    {
+      "name": "orbit-demo",
+      "exists": true,
+      "version": "1.2.0",
+      "level": "unknown",
+      "score": 92,
+      "findingCount": 1,
+      "blockingReasons": [
+        "incomplete",
+        "threshold"
+      ],
+      "ruleIds": [
+        "content-scan-incomplete"
+      ],
+      "deepScanStatus": "partial"
+    }
+  ]
+}

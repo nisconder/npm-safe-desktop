@@ -4,7 +4,9 @@
 
 Paste an npm package name or a public GitHub URL to see install scripts, dependency sources and risk findings. Read the evidence before deciding whether to copy the suggested command. **Generating a risk card and copying a command never install the package.**
 
-## Download and open the app
+> The 2.3.0 source tree pins the 87-rule scanner and adds evidence locations, version comparisons and an optional CI report reader. Downloads below point to the latest published build. Check its release tag for available features.
+
+## Download and start
 
 | Download the full ZIP | Open after extraction | System component |
 |---|---|---|
@@ -18,9 +20,11 @@ To upgrade, close the running app and extract the full ZIP into a new folder. Ke
 
 ## Check your first package
 
-The interface uses Chinese labels. Open **安装风险** (Installation risk), enter `lodash`, leave **自动识别** (Auto) selected and press Enter or click **生成风险卡** (Generate risk card). Check the resolved version, then read the individual findings.
+The interface uses Chinese labels. Open **检查 → 安装风险** (Check → Installation risk), enter `lodash`, leave **自动识别** (Auto) selected and press Enter or click **生成风险卡** (Generate risk card). Check the resolved version, then read the individual findings.
 
-You can enter a release, a range or a tag, for example `lodash@4.17.21`, `express@^5` or `typescript@next`. Version 2.2 rechecks the version shown in search results and recent npm checks. Older records without a version still resolve by name.
+When a finding includes **证据位置** (Evidence location), use the package-relative path and optional line number to inspect that release. A location such as `package/.npmrc:2` points to the second line in the published file. The card does not display a credential excerpt or open a local file.
+
+You can enter a release, a range or a tag, for example `lodash@4.17.21`, `express@^5` or `typescript@next`. Rechecks use the saved npm release or GitHub commit. Incomplete records require an explicit source before a new check.
 
 ![Example risk card with the pinned version, checks and supporting evidence](docs/desktop-preflight.png)
 
@@ -30,7 +34,7 @@ You can enter a release, a range or a tag, for example `lodash@4.17.21`, `expres
 | 需审查 · Review needed | Inspect warnings, particularly install scripts and external dependencies. |
 | 高风险 · High risk | Pause installation and review the evidence or check another version. |
 
-For a check marked **未知** (Unknown), look for missing information. Static checks may miss runtime behavior. If you decide to install, click **复制安装命令** (Copy install command) and review the command before running it in your terminal.
+For a check marked **未知** (Unknown), look for missing information. Static checks may miss runtime behavior. The **复制安装命令** button appears only for eligible low-risk npm releases with verified integrity, complete scan coverage and no unresolved checks.
 
 ## What gets checked
 
@@ -40,9 +44,16 @@ For a check marked **未知** (Unknown), look for missing information. Static ch
 
 ## Revisit a package
 
-Click a **搜索** (Search) result to generate a card. Add packages you use frequently to **监控** (Watch) and click **刷新全部** to recheck them. **总览** (Overview) shows your recent checks, seven-day activity and risk distribution.
+- Submit a query under **检查 → 搜索 npm** to search the registry.
+- Filter **记录** (History) by risk. Use **版本对比** to resolve a target, then confirm both downloads. Expand **统计详情** for averages and seven-day activity.
+- Under **监控**, **刷新关注项** updates only watched packages. Cancel, resume pending items or retry just the failures.
+- Find model and rule controls under **设置**. Use **展开全部入口** to restore the seven navigation entries.
 
 ![Sample overview of recent checks and risk distribution](docs/desktop-overview.png)
+
+## Try the local CI report reader
+
+Open **记录 → CI 报告** and choose the [three-version sample](docs/example-ci.json) or a local `npm-safe ci --json` file. The sample contains one blocking item, one optional review and one remaining item. Files stay in the window. A separate opt-in shows a matching historical snapshot beside the card when the registry and exact release match uniquely.
 
 ## Privacy and troubleshooting
 

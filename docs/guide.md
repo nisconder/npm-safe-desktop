@@ -2,52 +2,52 @@
 
 [Back to npm-safe Desktop](../README.md)
 
-## 总览 (Overview)
+The four main sections are 检查 (Check), 记录 (Records), 监控 (Watch) and 设置 (Settings). **展开全部入口** restores the seven individual pages. The last saved page still opens, including Search, Rules and Model.
 
-Rendered from the persisted check history:
+## Installation risk
 
-- **整体安全评分** — average score of all recorded checks, shown on a half-circle gauge (0-100). The arc color follows score thresholds: `>=80` safe, `>=50` suspicious, else dangerous.
-- **近7日检查** — a 7-bar mini histogram counting checks per day over the last 7 days.
-- **总检查次数** — total number of recorded checks.
-- **风险分布** — counts per security level (安全 / 可疑 / 危险 / 未知).
-- **最近检查** — the latest 8 checks with level badge and score; clicking an entry opens Installation risk and runs a new preflight.
+1. Enter an npm spec or a public GitHub URL. Choose automatic detection, ordinary npm package or DSH plugin and press Enter.
+2. Check the recommended next step, integrity and scan coverage independently. A failed download can be retried for the pinned release. The card can name up to eight text files skipped due to size limits or decoding errors. Other skipped entries may include links and images.
+3. Expand the evidence to inspect scripts, dependency sources and DSH patch and host compatibility. GitHub checks cover the pinned commit's manifest, README and related declarations. Plugin compatibility may also require the DSH tools version.
+4. Copying is available only for eligible low-risk, exact npm releases with verified integrity, complete scans and no unresolved evidence. Copying never installs anything. Changing the input or type invalidates the card.
 
-The dashboard is re-rendered every time you navigate back to the tab.
+After enabling both model scanning and source review under **设置 → 模型**, click **LLM 源码复核** to send selected published npm source excerpts to the configured provider. The connection test does not review code. A malicious verdict increases risk. Incomplete or failed reviews hide the command. For a CLI comparison use the same version and `--deep`.
 
-## 安装风险 (Installation risk)
+## Version comparison
 
-- Enter an npm package name/spec or a public GitHub repository URL and click **生成风险卡** (or press Enter).
-- **检查类型** defaults to automatic detection; choose **普通 npm 包** or **DSH 插件** to override it.
-- **Scan scope** — npm inputs check metadata and deep-scan the published source by default. GitHub inputs currently check the repository manifest and README.
-- The card shows the package type, resolved immutable source, overall risk, safety score, evidence rows, and actionable findings.
-- **LLM 源码复核** runs a fresh model review of the npm release pinned on the card, using the same deep-check engine as the CLI. Enable LLM scanning and source review in the LLM settings first. The result shows completion status, verdict, model calls, source characters and coverage; a successful connection test alone does not review source. GitHub manifest-only cards do not offer this action.
-- Source-review results are shown separately from the static score. A malicious verdict raises the displayed risk, while failed or inconclusive reviews are never presented as safe. Review coverage is bounded and does not guarantee that all published source has been reviewed.
-- npm sources are resolved to `package@exact-version`; GitHub sources are resolved to `github:owner/repository#commit-sha`.
-- Lifecycle scripts and suspicious dependency specs are called out for all packages. DSH plugins also receive checks for misplaced or duplicated host packages, missing or unpublished bundle patches, and incompatible peer ranges.
-- **Copy pinned command** copies `npm install package@exact-version` for an ordinary package or `dsh plugin ... add ...` for a DSH plugin. Packages with install lifecycle scripts include `--ignore-scripts` as an additional guardrail.
-- Generating or copying the card never installs the package.
+Start from an exact npm card or history row. Enter another version, tag or range and click **解析版本** to read metadata. Confirm the displayed pins before both tarballs are downloaded. You can cancel. The comparison requires distinct releases of the same package and runs no scripts or models.
 
-For a CLI comparison, enable deep scanning, e.g. `npm-safe check @npm-safe/core --deep -r`, and compare the same package version. The CLI defaults to metadata scanning, so its default result can differ from the desktop preflight.
+Manifest changes come from registry version manifests. Mismatched rule fingerprints, incomplete scans or unverified integrity leave unmatched signals unverified. Startup activity is compared by phase and operation with coverage limitations shown separately. Summary groups display up to 60 entries. Expand either full static report or the full manifest changes. Closing the dialog releases the reports.
 
-## 搜索 (Search)
+## Records
 
-- Enter keywords and an optional result count (1-250, default 20), then click **搜索** (or press Enter).
-- Each result shows `name@version`, description, and search score.
-- Clicking a result switches to Installation risk, fills the package name, and runs the preflight automatically.
+Filter by dangerous, unknown, suspicious or low risk. Search names, versions and commits. Expand statistics for the seven-day distribution and average across checks. Repeated checks can refer to the same package.
 
-## 监控 (Watch)
+Rechecks use the recorded immutable source and check type. **另查最新版** explicitly requests npm's latest tag. Older pinned npm entries use automatic classification. **补充来源** opens an empty input without making a request.
 
-- Type a package name and click **添加** to add it to the watchlist (the package must exist on the registry).
-- Each list item offers **检查** (jump to Installation risk) and **移除** (remove) actions.
-- **刷新全部** refreshes all watched packages at once; the button shows a "处理中..." busy state during the request.
+## Local CI reports (trial)
 
-## 评价体系 (Rules)
+In **记录 → CI 报告** select the [sample](example-ci.json) or `npm-safe ci --json` output. The reader handles UTF-8 and BOM-marked UTF-16LE files up to 4 MiB and 10,000 items. Files stay in the window. Clear the report or close the app to discard the selection.
+
+- Blocked rows use the original `blockingReasons`. Other rows with findings, deferred paths or unresolved checks are optional reviews. Versions are kept separate. Filters leave the original build result intact.
+- Opt in to show a unique matching official npm release alongside a card. Check the timestamp, deep-scan policy and threshold. Older reports without a source category remain standalone.
+- A file cannot authenticate a build or show its current state. A matching block or high-risk observation hides the command. Static scoring remains independent.
+
+## Search
+
+Under **检查 → 搜索 npm**, enter keywords and a result count (1–250, default 20). Only submission sends the query. Click a result to check the displayed version.
+
+## Watch
+
+Add a registry package by name. Each row can be checked or removed. **刷新关注项** updates metadata and scoring for watched packages, including fresh entries. It skips tarball downloads and may use configured metadata models. Cancelling preserves completed rows. Retry intersects failures with the current list. Pending rows can be resumed separately.
+
+## Settings → Rules
 
 - Lists every registered rule with its name, id, source (`builtin` / `plugin`), description, enabled state, and effective severity.
 - The **启用** switch persists the enabled/disabled state; the severity dropdown persists the severity override. Both take effect on the next scan.
 - **重新加载插件** re-scans `~/.npm-safe/rules/` and registers any new plugin rules.
 
-## LLM
+## Settings → Model
 
 - The **启用 LLM 扫描** switch and the provider / API key / model / base URL fields persist to `~/.npm-safe/llm.json`.
 - **保存** applies the configuration immediately (the engine provider is recreated at runtime).
@@ -55,7 +55,7 @@ For a CLI comparison, enable deep scanning, e.g. `npm-safe check @npm-safe/core 
 - **重置** clears unsaved edits and restores the current persisted configuration.
 - If no API key is configured, LLM scanning stays disabled and static analysis continues normally.
 
-## 设置 (Settings)
+## Settings → General
 
 - Read a setting: enter a key (e.g. `proxy`, `lang`) and click **读取**.
 - Write a setting: enter a key and value, then click **写入**.

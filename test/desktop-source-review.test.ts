@@ -1,13 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { source } from './desktop-scripts.js';
 import vm from 'node:vm';
-
-const source = readFileSync(new URL('../resources/js/main.js', import.meta.url), 'utf8')
-  .split('void startApp().catch(')[0];
 
 function assessment(name = 'example', version = '1.2.3', sourceKind = 'npm') {
   return { packageKind: 'npm', packageName: name, version, sourceKind, sourceLabel: 'npm registry',
+    pinnedSpec: name + '@' + version,
     sourceUrl: 'https://www.npmjs.com/package/example', riskLevel: 'low', safetyScore: 100,
     summary: '静态检查完成', checks: [], findings: [], safeInstallCommand: `npm install ${name}@${version}`,
     inspectedAt: '2026-11-13T12:00:00Z', integrityVerified: true };
@@ -89,6 +87,27 @@ function page(options: { status?: Record<string, unknown>; review?: (data: any) 
     run: (code: string) => vm.runInContext(code, context),
     get settingsOpened() { return settingsOpened; } };
 }
+
+describe('installation finding locations', () => {
+  it('shows optional file and line evidence without exposing snippets or creating links', () => {
+    const view = page();
+    const render = (filePath?: string, lineNumber?: unknown) => {
+      view.context.finding = { severity: 'danger', title: 'Review', detail: 'Inspect the file',
+        recommendation: 'Verify', filePath, lineNumber, codeSnippet: 'sensitive-body' };
+      return view.run('findingRow(finding)') as string;
+    };
+    const located = render('package/配置/.npmrc', 2);
+    assert.match(located, /证据位置/);
+    assert.match(located, /package\/配置\/\.npmrc:2<\/code>/);
+    assert.doesNotMatch(located, /sensitive-body|href=|onclick=/);
+    assert.doesNotMatch(render(undefined, 2), /risk-location/);
+    assert.doesNotMatch(render('a'.repeat(513), 2), /risk-location/);
+    for (const value of [-1, 0, 3.5, '5', undefined])
+      assert.match(render('package.json', value), /package\.json<\/code>/);
+    assert.doesNotMatch(render('package/<img onerror=bad>.js', 1), /<img/);
+    assert.match(render('package/<unsafe>.js', 1), /&lt;unsafe&gt;\.js:1/);
+  });
+});
 
 describe('desktop explicit LLM source review', () => {
   it('renders both the verdict and history warning when saving fails', async () => {
