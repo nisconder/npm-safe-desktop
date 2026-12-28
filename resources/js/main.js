@@ -157,7 +157,7 @@ function riskVerdictMarkup(result, card) {
   const malicious = card?.malicious || isMalicious(card?.review.report);
   const [en, zh] = malicious ? risks.high : Object.hasOwn(risks, result.riskLevel) ? risks[result.riskLevel] : risks.medium;
   return `<span class="risk-verdict-label">${malicious ? "总体风险" : "静态风险"}</span>
-    <strong>${en}</strong><span>${zh}</span>`;
+    <strong>${zh}</strong><span lang="en">${en}</span>`;
 }
 
 const count = x => Number.isFinite(x) && x >= 0 ? x.toLocaleString("zh-CN") : "0";

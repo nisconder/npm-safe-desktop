@@ -17,7 +17,8 @@ function pager(id, page, total, change) {
   };
 }
 const records = (() => {
-  let entries = [], page = 0, filter = "all", ticket = 0;
+  // Only a successful read can establish that the history is empty.
+  let entries = null, page = 0, filter = "all", ticket = 0;
   const labels = { safe: "低风险", suspicious: "可疑", dangerous: "危险", unknown: "未知" };
   const level = item => Object.hasOwn(labels, item.level) ? item.level : "unknown";
   const day = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
@@ -32,7 +33,11 @@ const records = (() => {
       if (Number.isFinite(entry.score)) { sum += entry.score; count++; }
     }
     byId("total-count").textContent = entries.length;
-    for (const [key, n] of Object.entries(counts)) byId("risk-" + key).textContent = n;
+    for (const [key, n] of Object.entries(counts)) {
+      const value = byId("risk-" + key);
+      value.textContent = n;
+      value.className = n ? "" : "zero";
+    }
     byId("weekly-count").textContent = week.reduce((a, b) => a + b, 0);
     const max = Math.max(1, ...week);
     byId("weekly-chart").innerHTML = week.map((n, i) =>
@@ -57,38 +62,61 @@ const records = (() => {
       <div class="actions">${actions}</div></article>`;
   }
   function draw(next = 0) {
-    const query = (byId("history-query").value || "").trim().toLowerCase();
-    const visible = entries.filter(h => (filter === "all" || level(h) === filter) &&
-      [h.packageName, h.version, workflow.target(h)?.input].some(k => typeof k === "string" && k.toLowerCase().includes(query)));
     for (const btn of byId("risk-bars").querySelectorAll("button")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.level === filter));
     }
+    if (entries === null) {
+      page = next;
+      return;
+    }
+    const query = (byId("history-query").value || "").trim().toLowerCase();
+    const visible = entries.filter(h => (filter === "all" || level(h) === filter) &&
+      [h.packageName, h.version, workflow.target(h)?.input].some(k => typeof k === "string" && k.toLowerCase().includes(query)));
     page = Math.max(0, Math.min(next, Math.ceil(visible.length / PAGE_SIZE) - 1));
-    byId("history-count").textContent = `共 ${visible.length} 条`;
+    const scope = filter === "all" ? "" : labels[filter] + " · ";
+    byId("history-count").textContent = filter !== "all" || query
+      ? `${scope}匹配 ${visible.length} 条，共 ${entries.length} 条` : `全部历史 · ${entries.length} 条`;
     renderList(byId("recent-checks"), visible.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
       entries.length ? "没有匹配的记录，请调整筛选条件。" : "还没有记录，检查一个包后即可在这里复查。", row);
     pager("history-pager", page, visible.length, draw);
   }
+  function readState(state) {
+    const ready = state === "ready", failed = state === "failed";
+    byId("history-refresh").ariaDisabled = String(state === "loading");
+    byId("history-count").className = failed ? "read-error" : "";
+    byId("history-note").textContent = failed ? "暂时无法统计风险，请重新读取。" : "";
+    byId("history-results").hidden = byId("history-stats").hidden = !ready;
+    byId("risk-bars").className = ready ? "metric-row" : "metric-row unavailable";
+    if (ready) return;
+    entries = null;
+    byId("history-count").textContent = failed ? "记录读取失败" : "正在读取本地历史…";
+    byId("total-count").textContent = byId("weekly-count").textContent = "—";
+    for (const key of Object.keys(labels)) byId("risk-" + key).textContent = "—";
+    for (const id of ["weekly-chart", "recent-checks", "history-pager"]) byId(id).innerHTML = "";
+    byId("gauge-summary").textContent = "";
+  }
   async function load() {
     const seq = ++ticket;
-    byId("history-count").textContent = "读取中…";
+    readState("loading");
     try {
       const list = await callEngine("getHistory");
       if (seq !== ticket) return;
+      if (!Array.isArray(list)) throw new TypeError("Invalid history");
       entries = list;
       stats();
       draw(page);
+      readState("ready");
     } catch {
       if (seq !== ticket) return;
-      entries = [];
-      stats();
-      draw();
-      byId("recent-checks").innerHTML = errorPanel("请重新读取本地历史。", "记录读取失败");
+      readState("failed");
     }
   }
   function init() {
     byId("history-query").oninput = () => draw();
-    byId("history-refresh").onclick = load;
+    const refresh = byId("history-refresh");
+    refresh.onclick = () => {
+      if (refresh.ariaDisabled !== "true") return load();
+    };
     byId("risk-bars").onclick = event => {
       const button = event.target.closest("button[data-level]");
       if (!button) return;

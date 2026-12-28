@@ -75,27 +75,30 @@
               <button id="show-ci" aria-pressed="false">CI 报告 <small>试用</small></button>
             </div>
             <div id="history-panel">
-              <div class="metric-row" id="risk-bars" role="group" aria-label="按检查结果筛选">
-                <button data-level="all" aria-pressed="true">全部记录 <strong id="total-count">0</strong></button>
-                <button data-level="dangerous" class="dangerous">危险 <strong id="risk-dangerous">0</strong></button>
-                <button data-level="unknown" class="unknown">未知 <strong id="risk-unknown">0</strong></button>
-                <button data-level="suspicious" class="suspicious">可疑 <strong id="risk-suspicious">0</strong></button>
-                <button data-level="safe" class="safe">低风险 <strong id="risk-safe">0</strong></button>
-              </div>
-              <div class="card records-card">
-                <div class="records-toolbar">
-                  <input type="search" id="history-query" autocomplete="off" placeholder="筛选包名、版本或提交" aria-label="筛选记录" />
-                  <button id="history-refresh" class="btn outlined btn-sm">重新读取</button>
-                  <span class="muted" id="history-count" role="status"></span>
+              <div class="history-summary">
+                <div role="status" aria-atomic="true">
+                  <h2 id="history-count">正在读取本地历史…</h2>
+                  <p class="muted" id="history-note"></p>
                 </div>
+                <input type="search" id="history-query" autocomplete="off" placeholder="筛选包名、版本或提交" aria-label="筛选包名、版本或提交" />
+                <button id="history-refresh" class="btn btn-sm" aria-disabled="true">重新读取</button>
+              </div>
+              <div class="metric-row" id="risk-bars" role="group" aria-label="全部历史，按检查结果筛选">
+                <button data-level="all" aria-pressed="true">全部记录 <strong id="total-count">—</strong></button>
+                <button data-level="dangerous" class="dangerous" aria-pressed="false">危险 <strong id="risk-dangerous">—</strong></button>
+                <button data-level="unknown" class="unknown" aria-pressed="false">未知 <strong id="risk-unknown">—</strong></button>
+                <button data-level="suspicious" class="suspicious" aria-pressed="false">可疑 <strong id="risk-suspicious">—</strong></button>
+                <button data-level="safe" class="safe" aria-pressed="false">低风险 <strong id="risk-safe">—</strong></button>
+              </div>
+              <div class="card records-card" id="history-results" hidden>
                 <div id="recent-checks" class="recent-list"></div>
                 <div id="history-pager" class="pager"></div>
               </div>
-              <details class="stats">
-                <summary>统计详情</summary>
+              <details class="stats" id="history-stats" hidden>
+                <summary>全部历史统计</summary>
                 <div class="stats-row">
                   <span id="gauge-summary"></span>
-                  <span>近 7 日检查 <strong id="weekly-count">0</strong> 次</span>
+                  <span>近 7 日检查 <strong id="weekly-count">—</strong> 次</span>
                   <div class="mini-chart" id="weekly-chart"></div>
                 </div>
                 <p class="muted">按检查次数统计，包含重复检查。平均分不能代表项目风险。</p>

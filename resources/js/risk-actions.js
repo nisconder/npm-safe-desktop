@@ -23,26 +23,36 @@ function decisionMarkup(card) {
   const scope = github ? "GitHub 声明检查" : integrity + " · " + (status[c?.status] ?? "深扫状态缺失");
   const gap = c && (c.startupReviews || c.deferredRuntimePaths)
     ? `<p>待复核启动行为 ${count(c.startupReviews)} 项 · 延后路径 ${count(c.deferredRuntimePaths)} 条</p>` : "";
-  const counts = c && !github && c.status !== "unavailable" ? `<p class="muted">已扫描 ${count(c.filesScanned)} 个文件 · 跳过 ${count(c.filesSkipped)} 个文件</p>` : "";
+  const counts = c && !github && c.status !== "unavailable" ? `<span>已扫描 ${count(c.filesScanned)} 个文件 · 跳过 ${count(c.filesSkipped)} 个文件</span>` : "";
   const skipped = c?.skippedText?.length ? `<div class="text-gaps"><strong>未扫描的文本文件（最多 8 个）</strong>
     ${c.skippedText.slice(0, 8).map(x => `<p><code>${esc(x.path)}</code> · ${x.reason === "byte-limit" ? "超过字节上限" : "无法解码"}</p>`).join("")}</div>` : "";
   let [title, detail] = advice[state];
-  const lifecycle = r.findings?.find(f => f.id === "lifecycle-script");
-  if (state === "review" && lifecycle && !card.review.error && !card.review.report) {
-    title = "先看安装脚本及用途";
-    detail = lifecycle.recommendation || "检查脚本及其调用文件。";
+  if (state === "review" && !card.review.error && !card.review.report && !card.review.superseded) {
+    const lifecycle = r.findings.find(f => f.id === "lifecycle-script");
+    const warning = r.findings.find(f => f.severity === "warning");
+    if (lifecycle) {
+      // Only promote the first known hook. Its full command and advice stay with the evidence.
+      const hook = /^(preinstall|install|postinstall):/.exec(lifecycle.detail)?.[1];
+      title = "先看安装脚本";
+      detail = hook ? `安装时会自动运行 ${hook}。` : "此版本声明了安装时自动运行的脚本。";
+    } else if (warning?.title) detail = warning.title;
   }
   if (state === "coverage" && skipped) detail = "请在隔离环境中人工检查未扫描的文本文件。";
   if (state === "review" && card.review.superseded) detail = "上一张卡的复核不适用于本次结果。需要时请重新复核。";
   if (state === "review" && (card.review.error || card.review.report)) detail = "请查看源码复核结果及其覆盖范围。";
-  if (state === "stop" && card.malicious) detail = "此卡的源码复核曾发现恶意行为，请核实证据。";
+  if (state === "stop") {
+    const danger = r.findings?.find(f => f?.severity === "danger");
+    if (card.malicious || isMalicious(card.review.report)) detail = "此卡的源码复核曾发现恶意行为，请核实证据。";
+    else if (c?.integrityMismatch) detail = "发布摘要不一致，请先核对来源和版本。";
+    else if (danger?.title) detail = danger.title + "。" + detail;
+  }
   if (state === "preview" && ci?.alert) [title, detail] = ["核对项目报告中的风险信号", "关联报告中有高风险证据，请先核实。"];
   if (state === "preview" && ci?.blocked) [title, detail] = ["先核对项目阻断原因", "此版本的静态检查为低风险，关联的项目报告仍有阻断项。"];
   const panel = ci ? `<aside class="ci-context"><strong>${esc(ci.verdict)} · ${esc(ci.label)}</strong>
       <p>${esc(ci.policy)}</p><p class="muted">官方 npm 源 · 同版本历史快照，当前构建状态请以项目为准。</p></aside>` : "";
   return `<div class="decision-box ${command ? "ready" : state === "stop" ? "halt" : ""}">
-      <div><strong>${esc(title)}</strong><p>${esc(detail)}</p>
-      <p class="scope-line">${scope}</p>${counts}${skipped}${gap}
+      <div><strong class="decision-title">${esc(title)}</strong><p>${esc(detail)}</p>
+      <p class="scope-line"><span>${scope}</span>${counts}</p>${skipped}${gap}
       ${c?.reason && !skipped ? `<p class="muted">${esc(c.reason)}</p>` : ""}
       ${state === "retry" && card.exactVersion ? '<button class="btn btn-sm" data-retry-pin>重新检查此版本</button>' : ""}</div>
       ${panel}</div>
@@ -91,18 +101,18 @@ function renderInstallRisk(result, targetKind = "auto") {
   byId("check-result").innerHTML = `
     <article class="install-risk-card risk-${esc(result.riskLevel)}" data-risk-card>
       <header class="risk-card-header">
-        <div><div class="risk-source-line"><span>${packageKind(result)}</span>
+        <div><div class="risk-identity"><h3>${esc(name)}</h3><span class="risk-version">${esc(source)}</span></div>
+          <div class="risk-source-line"><span>${packageKind(result)}</span>
           <span>${esc(result.sourceLabel)}</span>
-          <button class="source-link" data-open-source>查看来源</button></div>
-          <h3>${esc(name)}</h3><div class="risk-version">${esc(source)}</div></div>
+          <button class="source-link" data-open-source>查看来源</button></div></div>
         <div class="risk-verdict" data-risk-verdict>${riskVerdictMarkup(result, card)}</div>
       </header>
+      <div data-decision>${decisionMarkup(card)}</div>
       <div class="risk-tools">
         <span class="muted">静态安全分 <strong>${esc(result.safetyScore)}</strong>/100</span>
         ${exactVersion ? `<button class="btn btn-sm" data-compare-name="${esc(name)}" data-from="${esc(version)}">与另一版本比较</button>` : ""}
         <button class="btn btn-sm text" data-open-rules>查看扫描规则</button>
       </div>
-      <div data-decision>${decisionMarkup(card)}</div>
       ${findings.length ? riskSection("需要处理", findings.length + " 项" + (withheld ? " · 另有 " + count(withheld) + " 项未展开" : ""), "risk-findings", details) : ""}
       <details class="evidence" ${checks.some(c => c.status !== "pass") ? "open" : ""}>
         <summary>${title} · ${checks.length} 项证据</summary>
