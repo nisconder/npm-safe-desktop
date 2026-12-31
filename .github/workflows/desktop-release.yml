@@ -79,6 +79,9 @@ jobs:
             npm-store/pnpm-lock.yaml
             npm-safe-desktop/pnpm-lock.yaml
 
+      - name: Check local Wails assets
+        run: pnpm run lint
+
       - name: Install and build the pinned core
         working-directory: npm-store
         run: |

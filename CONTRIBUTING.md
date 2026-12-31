@@ -12,9 +12,12 @@ Run these commands in `npm-safe-desktop`. Building core before installing deskto
 pnpm --dir ../npm-store install --frozen-lockfile
 pnpm --dir ../npm-store run build
 pnpm install --frozen-lockfile
+pnpm run lint
 pnpm test
 pnpm run build
 ```
+
+`pnpm run lint` can also run before installation. It checks local script, stylesheet, icon and image paths in `resources/index.html` against the literal file list for `assets embed.FS` in `main.go` and checks that each listed file exists. It skips CSS URLs and resources loaded by JavaScript.
 
 Use `pnpm run run` to open a development window. `pnpm test` covers the UI, engine bridge and version alignment. The `link:../npm-store` dependency uses the local engine. Both package versions must agree with `neutralino.config.json`. Desktop resources, host code and tests live here.
 
