@@ -12,9 +12,12 @@ Wails 宿主内嵌本地 HTML、CSS 和 JavaScript。前端通过 `Engine.Call` 
 pnpm --dir ../npm-store install --frozen-lockfile
 pnpm --dir ../npm-store run build
 pnpm install --frozen-lockfile
+pnpm run lint
 pnpm test
 pnpm run build
 ```
+
+安装依赖前也可以运行 `pnpm run lint`。它核对 `resources/index.html` 直接引用的本地脚本、样式表、图标和图片，确认它们列在 `main.go` 的 `assets embed.FS` 显式文件清单中，并检查清单中的文件是否存在。检查不覆盖 CSS 内的 URL 或 JavaScript 动态加载的资源。
 
 执行 `pnpm run run` 可启动开发窗口。`pnpm test` 运行前端、引擎桥接和版本对齐测试。`@npm-safe/core` 通过 `link:../npm-store` 指向本地核心。两个仓库的 `package.json` 及 `neutralino.config.json` 需要使用同一版本。桌面目录、资源、测试和宿主代码均在本仓库根目录下，核心仓库无需安装桌面依赖。
 

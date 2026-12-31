@@ -6,6 +6,7 @@
   "type": "module",
   "description": "Wails desktop client for the local npm-safe engine",
   "scripts": {
+    "lint": "node scripts/lint-assets.mjs",
     "build:core": "pnpm --dir ../npm-store run build",
     "run": "pnpm run build:core && node scripts/build-release.mjs --dev",
     "build": "pnpm run build:core && node scripts/build-release.mjs",
